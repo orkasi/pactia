@@ -1,0 +1,51 @@
+"use client";
+import { useEffect, useState } from "react";
+import { api, money, payTerms, USAGE_LABEL } from "@/components/client";
+
+export default function Sign({ token }: { token: string }) {
+  const [d, setD] = useState<any>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [f, setF] = useState({ name: "", email: "", agree: false });
+  const [done, setDone] = useState<{ signed_hash: string; pay_url: string | null } | null>(null);
+  useEffect(() => { api(`/api/public/sign/${token}`).then(setD).catch((e) => setErr(e.message)); }, [token]);
+  if (err && !d) return <div className="card"><h2>Link not valid</h2><p className="muted">{err}</p></div>;
+  if (!d) return <div className="muted">Loading…</div>;
+  const t = d.terms;
+  const signed = d.status === "signed" || done;
+  const payUrl = done?.pay_url ?? d.pay_url;
+  return (
+    <div className="grid" style={{ gap: 18 }}>
+      <div><h1>{t.title}</h1><div className="muted">{t.creator ? `${t.creator} and ${t.brand}` : `Content deal with ${t.brand}`}</div></div>
+      <div className="card grid">
+        <div className="row" style={{ gap: 28 }}>
+          <div><div className="muted" style={{ fontSize: 13 }}>Use</div><b>{USAGE_LABEL[t.usage_type]}</b></div>
+          <div><div className="muted" style={{ fontSize: 13 }}>Platforms</div><b>{t.platforms.join(", ") || "Any"}</b></div>
+          <div><div className="muted" style={{ fontSize: 13 }}>From</div><b>{t.start_date}</b></div>
+          <div><div className="muted" style={{ fontSize: 13 }}>Until</div><b>{d.end_date}</b> <span className="muted">({t.usage_days} days)</span></div>
+          <div><div className="muted" style={{ fontSize: 13 }}>Fee</div><b>{money(t.fee_cents, t.currency) || "None"}</b></div>
+        </div>
+        {t.payment && <p style={{ margin: 0 }}><b>Payment:</b> {payTerms(t.payment)}.</p>}
+        {t.payment?.details && <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{t.payment.details}</p>}
+        {t.renewal_cents != null && <p style={{ margin: 0 }}>After the end date, more time costs {money(t.renewal_cents, t.currency)} for 30 days.</p>}
+        {t.notes && <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{t.notes}</p>}
+      </div>
+      {signed ? (
+        <div className="grid">
+          <div className="note">Signed{(d.signer_name || (done && f.name.trim())) ? ` by ${d.signer_name || f.name.trim()}` : ""}. A copy of these terms is kept as proof.</div>
+          {payUrl && <div><a className="btn acc" href={payUrl}>Pay {money(t.fee_cents, t.currency)} by card</a></div>}
+          {d.fee_paid && <div className="note">The fee is paid.</div>}
+        </div>
+      ) : (
+        <form className="card form" onSubmit={async (e) => { e.preventDefault(); setErr(null); try { const r = await api(`/api/public/sign/${token}`, { body: f }); setDone({ signed_hash: r.signed_hash, pay_url: r.pay_url ?? null }); } catch (e: any) { setErr(e.message); } }}>
+          <label>Your full name<input required minLength={2} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+          <label>Work email<input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+          <label className="full" style={{ display: "flex", gap: 10, alignItems: "center", color: "var(--ink)", fontWeight: 500 }}>
+            <input type="checkbox" required checked={f.agree} onChange={(e) => setF({ ...f, agree: e.target.checked })} /> I agree to these terms on behalf of {t.brand}.
+          </label>
+          {err && <div className="err full">{err}</div>}
+          <div className="full"><button className="btn acc">Sign</button></div>
+        </form>
+      )}
+    </div>
+  );
+}

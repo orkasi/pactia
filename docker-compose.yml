@@ -1,0 +1,14 @@
+services:
+  pactia:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - pactia-data:/data
+    expose:
+      - "3000"
+
+volumes:
+  pactia-data:
