@@ -7,7 +7,7 @@ import Skeleton from "@/components/Skeleton";
 function CopyLink({ url }: { url: string }) {
   const [done, setDone] = useState(false);
   return (
-    <div className="copy"><input readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
+    <div className="copy"><input readOnly aria-label="Link" value={url} onFocus={(e) => e.currentTarget.select()} />
       <button type="button" className="btn ghost" onClick={() => { navigator.clipboard?.writeText(url); setDone(true); }}>{done ? "Copied" : "Copy"}</button></div>
   );
 }
@@ -182,7 +182,7 @@ export default function DealView({ id }: { id: string }) {
         })}
         <form className="copy multi" onSubmit={(e) => { e.preventDefault(); run("link", async () => { await api(`/api/deals/${id}/links`, { body: link }); setLink({ ...link, url: "" }); }); }}>
           <select value={link.kind} onChange={(e) => setLink({ ...link, kind: e.target.value })} aria-label="Whose post"><option value="creator_post">Your post</option><option value="brand_post">Brand&apos;s post</option><option value="ad">Ad</option></select>
-          <input type="url" required placeholder="https://www.tiktok.com/@you/video/…" value={link.url} onChange={(e) => setLink({ ...link, url: e.target.value })} />
+          <input type="url" required aria-label="Post link" placeholder="https://www.tiktok.com/@you/video/…" value={link.url} onChange={(e) => setLink({ ...link, url: e.target.value })} />
           <button className="btn" disabled={busy === "link"}>Add link</button>
         </form>
         {d.links.length > 0 && <div><button className="btn ghost" disabled={!!busy} onClick={() => run("check", () => api(`/api/deals/${id}/check`, { method: "POST" }))}>{busy === "check" ? "Checking…" : "Check now"}</button></div>}

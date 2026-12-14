@@ -189,7 +189,7 @@ export default function Dashboard() {
         <form className="card" onSubmit={sendLink}>
           <h2>Save your deals</h2>
           <p className="muted" style={{ marginTop: 0 }}>Add your email to get reminders and open Pactia on any device.</p>
-          <div className="copy"><input type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /><button className="btn">Send link</button></div>
+          <div className="copy"><input type="email" required autoComplete="email" aria-label="Email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /><button className="btn">Send link</button></div>
           {msg && <p className="muted">{msg}</p>}
           {devLink && <p className="note">No mail server is set up, so here is the link: <a href={devLink}>sign in</a></p>}
         </form>
