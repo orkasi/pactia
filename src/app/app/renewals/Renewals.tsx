@@ -42,7 +42,7 @@ export default function Renewals() {
           <h2 id="ready-h">Ready for an offer</h2>
           <div style={{ overflowX: "auto" }}>
             <table className="t sm-hide-2">
-              <thead><tr><th scope="col" style={{ width: "36%" }}>Video</th><th scope="col">Ends</th><th scope="col">30 more days</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
+              <thead><tr><th scope="col" style={{ width: "36%" }}>Video</th><th scope="col">Ends</th><th scope="col">Price</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
               <tbody>
                 {ready.map(({ d, i }) => (
                   <tr key={d.id}>
