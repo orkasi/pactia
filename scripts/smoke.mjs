@@ -15,6 +15,7 @@ async function call(path, { method, body, jar = true, tz } = {}) {
 const ok = (c, m) => { if (!c) { console.error("FAIL:", m); process.exit(1); } console.log("ok -", m); };
 
 let r = await call("/api/health"); ok(r.status === 200, `health (${r.data.stripe})`);
+r = await call("/"); ok(r.headers.get("x-frame-options") === "SAMEORIGIN" && r.headers.get("x-content-type-options") === "nosniff" && r.headers.get("referrer-policy") === "same-origin", "security headers");
 r = await call("/api/me"); ok(r.status === 200 && r.data.plan === "free" && cookie, "anonymous session");
 const start = new Date(Date.now() - 25 * 86400000).toISOString().slice(0, 10);
 r = await call("/api/deals", { body: { brand: { name: "Glow Labs", instagram: "https://instagram.com/glowlabs" }, title: "Serum launch videos", usage_type: "paid_ads", platforms: ["instagram"], start_date: start, usage_days: 30, fee_cents: 40000, renewal_cents: 15000, remind_days: 7 } });
