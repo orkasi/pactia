@@ -59,13 +59,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {me && (
           <div className="side-foot">
             <ThemeToggle />
-            {me.email
-              ? <button onClick={async () => { await api("/api/auth/logout", { method: "POST" }); router.push("/login"); }}>Log out</button>
-              : <Link href="/login">Log in</Link>}
+            {me.email && <button onClick={async () => { await api("/api/auth/logout", { method: "POST" }); router.push("/login"); }}>Log out</button>}
+            <span className="legal-links"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></span>
           </div>
         )}
       </aside>
-      <main className="panel">{children}</main>
+      <main className="panel">{me && !me.email && <div className="panel-top"><Link className="btn ghost sm" href="/login">Log in</Link></div>}{children}</main>
     </div>
   );
 }

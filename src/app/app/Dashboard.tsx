@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type Deal, api, errorText, money, shortDate, STAGES, totals, USAGE_LABEL } from "@/components/client";
 import DealCell from "@/components/DealCell";
 import Skeleton from "@/components/Skeleton";
@@ -75,6 +75,35 @@ function SoonCard({ d, i, kind }: { d: Deal; i: number; kind: Need }) {
   );
 }
 
+function Strip({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const drag = useRef({ on: false, x: 0, left: 0, moved: false });
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setMore(el.scrollWidth > el.clientWidth + 1));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const end = () => { drag.current.on = false; ref.current?.classList.remove("dragging"); };
+  return (
+    <section ref={ref} aria-label="Needs you" className="soon-row" data-more={more || undefined}
+      onPointerDown={(e) => { if (more && e.pointerType === "mouse" && e.button === 0) drag.current = { on: true, x: e.clientX, left: ref.current!.scrollLeft, moved: false }; }}
+      onPointerMove={(e) => {
+        const g = drag.current, el = ref.current!;
+        if (!g.on) return;
+        const dx = e.clientX - g.x;
+        if (!g.moved && Math.abs(dx) > 5) { g.moved = true; el.classList.add("dragging"); el.setPointerCapture(e.pointerId); }
+        if (g.moved) el.scrollLeft = g.left - dx;
+      }}
+      onPointerUp={end} onPointerCancel={end} onDragStart={(e) => e.preventDefault()}
+      onClickCapture={(e) => { if (drag.current.moved) { e.preventDefault(); e.stopPropagation(); drag.current.moved = false; } }}>
+      {children}
+    </section>
+  );
+}
+
 export default function Dashboard({ expired }: { expired: boolean }) {
   const [me, setMe] = useState<Me | null>(null);
   const [deals, setDeals] = useState<Deal[] | null>(null);
@@ -101,7 +130,7 @@ export default function Dashboard({ expired }: { expired: boolean }) {
   const [filter, setFilter] = useState("all");
   const [q, setQ] = useState("");
   const rank = { late: 0, live: 1, ending: 2, opened: 3 };
-  const needs = (deals || []).flatMap((d) => { const k = need(d); return k ? [{ d, k }] : []; }).sort((a, b) => rank[a.k] - rank[b.k]).slice(0, 3);
+  const needs = (deals || []).flatMap((d) => { const k = need(d); return k ? [{ d, k }] : []; }).sort((a, b) => rank[a.k] - rank[b.k]);
   const count = (key: string) => (deals || []).filter((d) => key === "all" ? d.phase !== "cancelled" : group(d) === key).length;
   const hasSample = (deals || []).some((d) => d.sample);
   const shown = (deals || []).filter((d) => (filter === "all" || group(d) === filter) && `${d.brand.name} ${d.title}`.toLowerCase().includes(q.trim().toLowerCase())).sort(byEnd);
@@ -136,9 +165,7 @@ export default function Dashboard({ expired }: { expired: boolean }) {
       )}
 
       {needs.length > 0 && (
-        <section aria-label="Needs you" className="soon-row">
-          {needs.map(({ d, k }, i) => <SoonCard key={d.id} d={d} i={i} kind={k} />)}
-        </section>
+        <Strip>{needs.map(({ d, k }, i) => <SoonCard key={d.id} d={d} i={i} kind={k} />)}</Strip>
       )}
 
       {deals?.length === 0 && (

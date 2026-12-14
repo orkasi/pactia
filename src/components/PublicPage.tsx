@@ -6,7 +6,7 @@ export default function PublicPage({ children }: { children: React.ReactNode }) 
     <main className="wrap pub">
       <div className="top"><Logo /></div>
       {children}
-      <footer className="pub-foot">Sent with <Link href="/">Pactia</Link>, usage rights tracking for UGC creators.</footer>
+      <footer className="pub-foot">Sent with <Link href="/">Pactia</Link>, usage rights tracking for UGC creators. <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></footer>
     </main>
   );
 }
