@@ -25,6 +25,8 @@ export default function Renewals() {
 
   const rows = deals.flatMap((d, i) => d.renewals.map((r: any) => ({ d, i, r })));
   const waiting = rows.filter((x) => x.r.status === "open").sort((a, b) => a.r.created_at.localeCompare(b.r.created_at));
+  const ready = deals.map((d, i) => ({ d, i })).filter(({ d }) => d.status === "signed" && (d.phase === "ending" || (d.phase === "ended" && d.days_left > -31)) && !d.renewals.some((r: any) => r.status === "open"))
+    .sort((a, b) => a.d.end_date.localeCompare(b.d.end_date));
   const done = rows.filter((x) => x.r.status !== "open")
     .sort((a, b) => ORDER[a.r.status] - ORDER[b.r.status] || (b.r.paid_at || b.r.created_at).localeCompare(a.r.paid_at || a.r.created_at));
 
@@ -35,7 +37,27 @@ export default function Renewals() {
         <div className="stat"><span>Paid to you</span><b>{totals(done.filter((x) => x.r.status === "paid").map((x) => x.r)) || money(0)}</b></div>
         <div className="stat"><span>Waiting on brands</span><b>{totals(waiting.map((x) => x.r)) || money(0)}</b></div>
       </section>
-      {rows.length === 0 ? (
+      {ready.length > 0 && (
+        <section aria-labelledby="ready-h" className="grid">
+          <h2 id="ready-h">Ready for an offer</h2>
+          <div style={{ overflowX: "auto" }}>
+            <table className="t sm-hide-2">
+              <thead><tr><th scope="col" style={{ width: "36%" }}>Video</th><th scope="col">Ends</th><th scope="col">30 more days</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
+              <tbody>
+                {ready.map(({ d, i }) => (
+                  <tr key={d.id}>
+                    <th scope="row"><DealCell d={d} i={i} /></th>
+                    <td className="mono">{d.phase === "ended" ? `Ended ${shortDate(d.end_date)}` : shortDate(d.end_date)}</td>
+                    <td>{money(d.renewal_cents, d.currency) || <span className="muted">Not set</span>}</td>
+                    <td><Link className="btn sm" href={`/app/deals/${d.id}`}>Make offer</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      {rows.length === 0 && ready.length === 0 ? (
         <div className="card empty"><b>No renewals yet.</b><span className="muted">When a license is about to end, send the brand an offer from the deal page.</span><Link href="/app" className="btn ghost" style={{ marginTop: 10 }}>See your deals</Link></div>
       ) : (
         <>

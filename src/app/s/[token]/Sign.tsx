@@ -34,7 +34,10 @@ export default function Sign({ token }: { token: string }) {
       {signed ? (
         <div className="grid">
           <div className="note ok">Signed{(d.signer_name || (done && f.name.trim())) ? ` by ${d.signer_name || f.name.trim()}` : ""}. A copy of these terms is kept as proof.</div>
-          {payUrl && <div><a className="btn acc" href={payUrl}>Pay {money(t.fee_cents, t.currency)} by card</a></div>}
+          <div className="row no-print">
+            {payUrl && <a className="btn acc" href={payUrl}>Pay {money(t.fee_cents, t.currency)} by card</a>}
+            <button type="button" className="btn ghost" onClick={() => window.print()}>Save a copy</button>
+          </div>
           {d.fee_paid && <div className="note ok">The fee is paid.</div>}
         </div>
       ) : (
