@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, fullDate, money, USAGE_LABEL } from "@/components/client";
+import { api, errorText, fullDate, money, USAGE_LABEL } from "@/components/client";
 import Skeleton from "@/components/Skeleton";
 
 export default function Renew({ token, paid }: { token: string; paid: boolean }) {
@@ -21,7 +21,7 @@ export default function Renew({ token, paid }: { token: string; paid: boolean })
       {d.status === "paid" || paid ? <div className="note ok">Paid. Thank you. The new end date is saved for both sides.</div>
         : d.status !== "open" ? <div className="note">This renewal is closed.</div>
         : <div className="row">
-            <button className="btn acc" disabled={busy} onClick={async () => { setBusy(true); try { location.href = (await api(`/api/public/renewal/${token}/checkout`, { method: "POST" })).url; } catch (e: any) { setErr(e.message); setBusy(false); } }}>Pay by card</button>
+            <button className="btn acc" disabled={busy} onClick={async () => { setBusy(true); try { location.href = (await api(`/api/public/renewal/${token}/checkout`, { method: "POST" })).url; } catch (e) { setErr(errorText(e)); setBusy(false); } }}>Pay by card</button>
             <button className="btn ghost" onClick={async () => { await api(`/api/public/renewal/${token}/decline`, { method: "POST" }); load(); }}>We&apos;ll stop using it</button>
           </div>}
       {err && <div className="err">{err}</div>}

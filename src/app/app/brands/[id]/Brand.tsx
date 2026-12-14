@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { api, phasePill, shortDate, totals, USAGE_LABEL } from "@/components/client";
+import { type Deal, api, errorText, phasePill, shortDate, totals, USAGE_LABEL } from "@/components/client";
 import DealCell from "@/components/DealCell";
 import { paidItems } from "@/components/income";
 import Skeleton from "@/components/Skeleton";
@@ -18,7 +18,7 @@ const FIELDS = [
 export default function Brand({ id }: { id: string }) {
   const router = useRouter();
   const [b, setB] = useState<any>(null);
-  const [deals, setDeals] = useState<any[]>([]);
+  const [deals, setDeals] = useState<Deal[]>([]);
   const [f, setF] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,7 +29,7 @@ export default function Brand({ id }: { id: string }) {
     setB(brand ?? false);
     if (brand) document.title = `${brand.name} · Pactia`;
     if (brand) setF(Object.fromEntries(FIELDS.map(({ k }) => [k, brand[k] ? (k === "instagram" || k === "tiktok" ? "@" + brand[k] : brand[k]) : ""])));
-    setDeals(d.deals.filter((x: any) => x.brand.id === id));
+    setDeals(d.deals.filter((x: Deal) => x.brand.id === id));
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
@@ -44,13 +44,13 @@ export default function Brand({ id }: { id: string }) {
     try {
       await api(`/api/brands/${id}`, { method: "PATCH", body: Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim() || (k === "name" ? v : null)])) });
       await load(); setMsg({ ok: true, text: "Saved" });
-    } catch (err: any) { setMsg({ ok: false, text: err.data?.issues?.map((i: any) => `${i.path}: ${i.message}`).join(", ") || err.message }); }
+    } catch (err) { setMsg({ ok: false, text: errorText(err, true) }); }
     setBusy(false);
   }
 
   async function remove() {
     if (!confirm(`Delete ${b.name}?`)) return;
-    try { await api(`/api/brands/${id}`, { method: "DELETE" }); router.push("/app/brands"); } catch (err: any) { setMsg({ ok: false, text: err.message }); }
+    try { await api(`/api/brands/${id}`, { method: "DELETE" }); router.push("/app/brands"); } catch (err) { setMsg({ ok: false, text: errorText(err) }); }
   }
 
   return (

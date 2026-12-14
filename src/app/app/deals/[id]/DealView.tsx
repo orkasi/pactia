@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { api, brandMail, fullDate, localDay, localTime, money, PAY_LABEL, phasePill, platformList, toCents, USAGE_LABEL } from "@/components/client";
+import { type Deal, api, brandMail, errorText, fullDate, localDay, localTime, money, PAY_LABEL, phasePill, platformList, toCents, USAGE_LABEL } from "@/components/client";
 import Skeleton from "@/components/Skeleton";
 
 function CopyLink({ url }: { url: string }) {
@@ -26,7 +26,7 @@ const EVENT_LABEL: Record<string, string> = {
   "fee.paid_twice": "Fee paid twice, refund one", "renewal.paid_closed": "Closed renewal paid, refund it",
 };
 
-function Timeline({ d }: { d: any }) {
+function Timeline({ d }: { d: Deal }) {
   if (d.status !== "signed" || d.phase === "cancelled") return null;
   const total = Math.max(1, d.total_days);
   const done = Math.min(1, Math.max(0, (total - d.days_left) / total));
@@ -48,7 +48,7 @@ function Timeline({ d }: { d: any }) {
 type Step = { text: string; action?: { label: string; run: () => void }; copy?: string | null; mail?: string | null };
 
 export default function DealView({ id }: { id: string }) {
-  const [d, setD] = useState<any>(null);
+  const [d, setD] = useState<Deal | null>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [signUrl, setSignUrl] = useState<string | null>(null);
@@ -62,30 +62,31 @@ export default function DealView({ id }: { id: string }) {
       const deal = await api(`/api/deals/${id}`); setD(deal);
       setRen((r) => ({ ...r, price: r.price || (deal.renewal_cents ? String(deal.renewal_cents / 100) : "") }));
       setEvents((await api(`/api/deals/${id}/events`)).events);
-    } catch (e: any) { setErr(e.message); }
+    } catch (e) { setErr(errorText(e)); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (d) document.title = `${d.brand.name}: ${d.title} · Pactia`; }, [d]);
 
-  async function run(key: string, fn: () => Promise<any>) {
+  async function run(key: string, fn: () => Promise<unknown>) {
     setBusy(key); setErr(null);
-    try { await fn(); await load(); } catch (e: any) { setErr(e.data?.issues?.map((i: any) => i.message).join(", ") || e.message); }
+    try { await fn(); await load(); } catch (e) { setErr(errorText(e)); }
     setBusy(null);
   }
 
   if (!d) return <Skeleton err={err} rows={4} />;
   const p = phasePill(d.phase, d.days_left);
-  const openRenewal = d.renewals.find((r: any) => r.status === "open");
+  const openRenewal = d.renewals.find((r) => r.status === "open");
   const sendLink = () => run("send", async () => setSignUrl((await api(`/api/deals/${id}/send`, { method: "POST" })).sign_url));
   const renew = (days: string, price: string) => run("renew", () => api(`/api/deals/${id}/renewals`, { body: { extra_days: Number(days), price_cents: toCents(price) } }));
   const jump = (el: string) => { const t = document.getElementById(el); t?.scrollIntoView({ behavior: "smooth", block: "center" }); t?.querySelector<HTMLElement>("input")?.focus(); };
-  const price = money(d.renewal_cents, d.currency);
-  const stillUp = d.links.some((l: any) => l.after_end);
+  const cents = d.renewal_cents;
+  const price = money(cents, d.currency);
+  const stillUp = d.links.some((l) => l.after_end);
   const fee = money(d.fee_cents, d.currency);
   const owed = d.status === "signed" && d.fee_cents > 0 && !d.fee_paid_at;
   const markPaid = (paid: boolean) => run("fee", () => api(`/api/deals/${id}/fee`, { body: { paid } }));
   const feeStep = (late: boolean): Step => ({
-    text: late ? `${d.brand.name} hasn't paid the ${fee} fee. It was due on ${fullDate(d.fee_due_date)}.` : `Waiting for ${d.brand.name} to pay the ${fee} fee${d.fee_due_date ? ` by ${fullDate(d.fee_due_date)}` : ""}.`,
+    text: late && d.fee_due_date ? `${d.brand.name} hasn't paid the ${fee} fee. It was due on ${fullDate(d.fee_due_date)}.` : `Waiting for ${d.brand.name} to pay the ${fee} fee${d.fee_due_date ? ` by ${fullDate(d.fee_due_date)}` : ""}.`,
     action: d.pay_method === "card" ? undefined : { label: "Mark as paid", run: () => markPaid(true) },
     copy: d.pay_url,
     mail: late ? brandMail("fee", d, d.pay_url) : null,
@@ -99,7 +100,7 @@ export default function DealView({ id }: { id: string }) {
     : openRenewal ? { text: `${d.brand.name} has an offer for ${openRenewal.extra_days} more days at ${money(openRenewal.price_cents, openRenewal.currency)}. Send them the link.`, copy: openRenewal.renewal_url, mail: brandMail("renewal", d, openRenewal.renewal_url, { days: openRenewal.extra_days, price: money(openRenewal.price_cents, openRenewal.currency) }) }
     : d.phase === "ending" || d.phase === "ended" ? {
         text: d.phase === "ending" ? `Rights end on ${fullDate(d.end_date)}.` : stillUp ? `Rights ended on ${fullDate(d.end_date)} and the brand's post is still up.` : `Rights ended on ${fullDate(d.end_date)}.`,
-        action: price ? { label: `Send ${price} renewal`, run: () => renew("30", String(d.renewal_cents / 100)) } : { label: "Make a renewal offer", run: () => jump("renewal") } }
+        action: cents ? { label: `Send ${price} renewal`, run: () => renew("30", String(cents / 100)) } : { label: "Make a renewal offer", run: () => jump("renewal") } }
     : owed ? feeStep(false)
     : d.links.length === 0 ? { text: "Add the link to your video so Pactia can check it.", action: { label: "Add a link", run: () => jump("links") } }
     : null;
@@ -168,7 +169,7 @@ export default function DealView({ id }: { id: string }) {
           <button className="btn ghost" onClick={() => setPages(true)}>Check {d.brand.name} pages</button>
         </div>
         <p className="muted" style={{ margin: 0 }}>Add the links to your videos and the brand&apos;s posts. We check them constantly.</p>
-        {d.links.map((l: any) => {
+        {d.links.map((l) => {
           const s = l.after_end ? { cls: "pill bad", text: "Still up after the end" } : LINK_STATE[l.state] || LINK_STATE.unchecked;
           return (
             <div key={l.id} className="deal">
@@ -191,7 +192,7 @@ export default function DealView({ id }: { id: string }) {
         <div className="card grid" id="renewal">
           <h2>Renewal</h2>
           {openRenewal && <p className="muted" style={{ margin: 0 }}>A renewal for {openRenewal.extra_days} days at {money(openRenewal.price_cents, openRenewal.currency)} is waiting for the brand. Making a new one replaces it.</p>}
-          {d.renewals.filter((r: any) => r.status === "paid").map((r: any) => <div key={r.id} className="pill ok">Paid {money(r.price_cents, r.currency)} for {r.extra_days} more days</div>)}
+          {d.renewals.filter((r) => r.status === "paid").map((r) => <div key={r.id} className="pill ok">Paid {money(r.price_cents, r.currency)} for {r.extra_days} more days</div>)}
           <form className="row" onSubmit={(e) => { e.preventDefault(); renew(ren.days, ren.price); }}>
             <label>Extra days<input type="number" min={1} value={ren.days} onChange={(e) => setRen({ ...ren, days: e.target.value })} style={{ width: 110 }} /></label>
             <label>Price ({d.currency.toUpperCase()})<input inputMode="decimal" required value={ren.price} onChange={(e) => setRen({ ...ren, price: e.target.value })} style={{ width: 130 }} /></label>
@@ -214,7 +215,7 @@ export default function DealView({ id }: { id: string }) {
         <aside className="side">
           <div className="row" style={{ justifyContent: "space-between" }}><h2 style={{ margin: 0 }}>{d.brand.name} pages</h2><button className="btn ghost" onClick={() => setPages(false)}>Close</button></div>
           <p className="muted">Look for your video on the brand&apos;s pages and ad libraries. If you find it, add its link so we keep checking it.</p>
-          <div className="grid">{d.brand_pages.map((p: any) => <a key={p.url} className="deal" href={p.url} target="_blank" rel="noreferrer"><b className="grow">{p.label}</b>↗</a>)}</div>
+          <div className="grid">{d.brand_pages.map((p) => <a key={p.url} className="deal" href={p.url} target="_blank" rel="noreferrer"><b className="grow">{p.label}</b>↗</a>)}</div>
           {!d.brand.instagram && !d.brand.tiktok && <p className="muted" style={{ fontSize: 13 }}>Add the brand&apos;s Instagram or TikTok handle to get direct links.</p>}
         </aside>
       )}

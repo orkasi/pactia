@@ -2,19 +2,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, CURRENCIES, PLATFORM_LABEL, toCents, today } from "@/components/client";
+import { type Deal, api, CURRENCIES, errorText, PLATFORM_LABEL, toCents, today } from "@/components/client";
 
 const PLATFORMS = Object.keys(PLATFORM_LABEL);
 const cents = (c: number | null | undefined) => (c == null ? "" : String(c / 100));
-const fields = (deal?: any) => ({
+const fields = (deal?: Deal) => ({
   brand_id: deal?.brand.id ?? "", brand_name: "", instagram: "", tiktok: "", contact_email: "",
-  title: deal?.title ?? "", usage_type: deal?.usage_type ?? "paid_ads", platforms: (deal?.platforms ?? ["instagram"]) as string[],
+  title: deal?.title ?? "", usage_type: deal?.usage_type ?? "paid_ads", platforms: deal?.platforms ?? ["instagram"],
   start_date: deal?.start_date ?? new Date().toISOString().slice(0, 10), usage_days: String(deal?.usage_days ?? 30),
   fee: cents(deal?.fee_cents || null), renewal: cents(deal?.renewal_cents), currency: deal?.currency ?? "usd", remind_days: String(deal?.remind_days ?? 7),
   pay_method: deal?.pay_method ?? "card", pay_details: deal?.pay_details ?? "", pay_within_days: String(deal?.pay_within_days ?? 30), notes: deal?.notes ?? "",
 });
 
-export default function DealForm({ deal }: { deal?: any }) {
+export default function DealForm({ deal }: { deal?: Deal }) {
   const router = useRouter();
   const [brands, setBrands] = useState<{ id: string; name: string }[]>([]);
   const [f, setF] = useState(() => fields(deal));
@@ -49,9 +49,9 @@ export default function DealForm({ deal }: { deal?: any }) {
             body: { ...terms, ...(f.brand_id ? { brand_id: f.brand_id } : { brand: { name: f.brand_name, instagram: f.instagram || null, tiktok: f.tiktok || null, contact_email: f.contact_email || null } }) },
           });
       router.push(`/app/deals/${saved.id}`);
-    } catch (e: any) {
-      setErr(e.data?.issues?.map((i: any) => `${i.path}: ${i.message}`).join(", ") || e.message);
-      setLimit(e.status === 402);
+    } catch (e) {
+      setErr(errorText(e, true));
+      setLimit((e as { status?: number }).status === 402);
       setBusy(false);
     }
   }

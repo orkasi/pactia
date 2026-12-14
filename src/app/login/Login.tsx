@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { api } from "@/components/client";
+import { api, errorText } from "@/components/client";
 
 export default function Login({ google, apple, error }: { google: boolean; apple: boolean; error: string | null }) {
   const [email, setEmail] = useState("");
@@ -13,7 +13,7 @@ export default function Login({ google, apple, error }: { google: boolean; apple
     try {
       const r = await api<{ dev_link: string | null }>("/api/auth/magic", { body: { email } });
       setSent(true); setDevLink(r.dev_link);
-    } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
+    } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
   return (
     <div className="card login-card">

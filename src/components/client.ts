@@ -1,5 +1,9 @@
 "use client";
 
+import type { Deal } from "@/lib/deals";
+
+export type { Deal };
+
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await fetch(path, {
     method: opts.method || (opts.body ? "POST" : "GET"),
@@ -10,6 +14,11 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || "Request failed"), { status: res.status, data });
   return data as T;
+}
+
+export function errorText(e: unknown, withField = false) {
+  const { message, data } = e as { message?: string; data?: { issues?: { path?: string; message: string }[] } };
+  return data?.issues?.map((i) => withField && i.path ? `${i.path}: ${i.message}` : i.message).join(", ") || message || "Something went wrong";
 }
 
 export function toCents(s: string): number | undefined {
@@ -71,7 +80,7 @@ export function payTerms(p: { method: string; within_days: number | null } | nul
 }
 
 type MailKind = "sign" | "renewal" | "fee";
-export function brandMail(kind: MailKind, d: any, url: string | null, extra: { days?: number; price?: string } = {}) {
+export function brandMail(kind: MailKind, d: Deal, url: string | null, extra: { days?: number; price?: string } = {}) {
   const to = d.brand?.contact_email;
   if (!to) return null;
   const fee = money(d.fee_cents, d.currency);

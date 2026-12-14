@@ -34,7 +34,7 @@ const SAMPLES: Sample[] = [
 
 const event = db.prepare(`INSERT INTO events (deal_id, user_id, type, data, created_at) VALUES (?, ?, ?, ?, ?)`);
 
-export function hasSampleDeals(userId: string) {
+function hasSampleDeals(userId: string) {
   return !!db.prepare(`SELECT 1 FROM deals WHERE user_id = ? AND sample = 1 LIMIT 1`).get(userId);
 }
 

@@ -1,16 +1,18 @@
-export type Entry = { month: string; currency: string; fee: number; renewal: number };
+import type { Deal } from "@/lib/deals";
 
-const feeDate = (d: any): string | null => d.fee_paid_at ?? (d.status === "signed" && !d.pay_method ? d.signed_at : null);
+type Entry = { month: string; currency: string; fee: number; renewal: number };
 
-export const paidItems = (d: any) => [
+const feeDate = (d: Deal): string | null => d.fee_paid_at ?? (d.status === "signed" && !d.pay_method ? d.signed_at : null);
+
+export const paidItems = (d: Deal) => [
   ...(feeDate(d) && d.fee_cents ? [{ price_cents: d.fee_cents, currency: d.currency }] : []),
-  ...d.renewals.filter((r: any) => r.status === "paid").map((r: any) => ({ price_cents: r.price_cents, currency: r.currency })),
+  ...d.renewals.filter((r) => r.status === "paid").map((r) => ({ price_cents: r.price_cents, currency: r.currency })),
 ];
 
-export const unpaid = (deals: any[]) =>
+export const unpaid = (deals: Deal[]) =>
   deals.filter((d) => d.status === "signed" && d.fee_cents > 0 && d.pay_method && !d.fee_paid_at);
 
-export function byMonth(deals: any[]): Entry[] {
+export function byMonth(deals: Deal[]): Entry[] {
   const map = new Map<string, Entry>();
   const add = (date: string | null, currency: string, key: "fee" | "renewal", cents: number) => {
     if (!date || !cents) return;

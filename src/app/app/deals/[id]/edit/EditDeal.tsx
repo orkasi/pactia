@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import DealForm from "@/components/DealForm";
-import { api } from "@/components/client";
+import { type Deal, api } from "@/components/client";
 import Skeleton from "@/components/Skeleton";
 
 export default function EditDeal({ id }: { id: string }) {
-  const [d, setD] = useState<any>(null);
+  const [d, setD] = useState<Deal | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { api(`/api/deals/${id}`).then(setD).catch((e) => setErr(e.message)); }, [id]);
   if (!d) return <Skeleton err={err} />;

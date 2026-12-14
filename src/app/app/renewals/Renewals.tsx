@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api, brandMail, localDay, money, shortDate, totals } from "@/components/client";
+import { type Deal, api, brandMail, localDay, money, shortDate, totals } from "@/components/client";
 import DealCell from "@/components/DealCell";
 import Skeleton from "@/components/Skeleton";
 
@@ -19,13 +19,13 @@ function CopyButton({ url }: { url: string | null }) {
 }
 
 export default function Renewals() {
-  const [deals, setDeals] = useState<any[] | null>(null);
-  useEffect(() => { api<{ deals: any[] }>("/api/deals").then((r) => setDeals(r.deals)); }, []);
+  const [deals, setDeals] = useState<Deal[] | null>(null);
+  useEffect(() => { api<{ deals: Deal[] }>("/api/deals").then((r) => setDeals(r.deals)); }, []);
   if (!deals) return <Skeleton title="Renewals" />;
 
-  const rows = deals.flatMap((d, i) => d.renewals.map((r: any) => ({ d, i, r })));
+  const rows = deals.flatMap((d, i) => d.renewals.map((r) => ({ d, i, r })));
   const waiting = rows.filter((x) => x.r.status === "open").sort((a, b) => a.r.created_at.localeCompare(b.r.created_at));
-  const ready = deals.map((d, i) => ({ d, i })).filter(({ d }) => d.status === "signed" && (d.phase === "ending" || (d.phase === "ended" && d.days_left > -31)) && !d.renewals.some((r: any) => r.status === "open"))
+  const ready = deals.map((d, i) => ({ d, i })).filter(({ d }) => d.status === "signed" && (d.phase === "ending" || (d.phase === "ended" && d.days_left > -31)) && !d.renewals.some((r) => r.status === "open"))
     .sort((a, b) => a.d.end_date.localeCompare(b.d.end_date));
   const done = rows.filter((x) => x.r.status !== "open")
     .sort((a, b) => ORDER[a.r.status] - ORDER[b.r.status] || (b.r.paid_at || b.r.created_at).localeCompare(a.r.paid_at || a.r.created_at));

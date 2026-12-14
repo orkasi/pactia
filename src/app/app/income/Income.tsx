@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, money, totals } from "@/components/client";
+import { type Deal, api, money, totals } from "@/components/client";
 import { byMonth, unpaid } from "@/components/income";
 import Skeleton from "@/components/Skeleton";
 
@@ -16,8 +16,8 @@ function last12(rows: { month: string; currency: string; fee: number; renewal: n
 const monthName = (m: string) => new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 export default function Income() {
-  const [deals, setDeals] = useState<any[] | null>(null);
-  useEffect(() => { api<{ deals: any[] }>("/api/deals").then((r) => setDeals(r.deals)); }, []);
+  const [deals, setDeals] = useState<Deal[] | null>(null);
+  useEffect(() => { api<{ deals: Deal[] }>("/api/deals").then((r) => setDeals(r.deals)); }, []);
   if (!deals) return <Skeleton title="Income" />;
 
   const rows = byMonth(deals);

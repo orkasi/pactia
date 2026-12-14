@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, fullDate, money, payTerms, platformList, USAGE_LABEL } from "@/components/client";
+import { api, errorText, fullDate, money, payTerms, platformList, USAGE_LABEL } from "@/components/client";
 import Skeleton from "@/components/Skeleton";
 
 export default function Sign({ token }: { token: string }) {
@@ -41,7 +41,7 @@ export default function Sign({ token }: { token: string }) {
           {d.fee_paid && <div className="note ok">The fee is paid.</div>}
         </div>
       ) : (
-        <form className="card form" onSubmit={async (e) => { e.preventDefault(); setErr(null); setBusy(true); try { const r = await api(`/api/public/sign/${token}`, { body: f }); setDone({ signed_hash: r.signed_hash, pay_url: r.pay_url ?? null }); } catch (e: any) { setErr(e.message); } setBusy(false); }}>
+        <form className="card form" onSubmit={async (e) => { e.preventDefault(); setErr(null); setBusy(true); try { const r = await api(`/api/public/sign/${token}`, { body: f }); setDone({ signed_hash: r.signed_hash, pay_url: r.pay_url ?? null }); } catch (e) { setErr(errorText(e)); } setBusy(false); }}>
           <label>Your full name<input required minLength={2} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           <label>Work email<input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
           <label className="full" style={{ display: "flex", gap: 10, alignItems: "center", color: "var(--ink)", fontWeight: 500 }}>

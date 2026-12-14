@@ -8,7 +8,7 @@ import { sendMail } from "./mail";
 
 const USAGE_TYPES = ["organic", "paid_ads", "whitelisting", "spark"] as const;
 export const PLATFORMS = ["instagram", "tiktok", "youtube", "facebook", "other"] as const;
-export const PAY_METHODS = ["card", "transfer", "other"] as const;
+const PAY_METHODS = ["card", "transfer", "other"] as const;
 export const CURRENCIES = ["usd", "eur", "gbp", "cad", "aud", "try", "chf", "sek", "nok", "dkk", "pln", "nzd"] as const;
 
 export class LimitError extends Error {}
@@ -147,16 +147,20 @@ export function getDealRow(user: User, dealId: string): DealRow {
   return d;
 }
 
+type DealLink = { id: string; url: string; kind: string; platform: string | null; state: string; title: string | null; last_checked_at: string | null; went_live_at: string | null; removed_at: string | null };
+
+export type Deal = ReturnType<typeof serializeDeal>;
+
 function serializeDeal(d: DealRow) {
   const brand = db.prepare(`SELECT id, name, contact_email, instagram, tiktok, website FROM brands WHERE id = ?`).get(d.brand_id) as {
     id: string; name: string; contact_email: string | null; instagram: string | null; tiktok: string | null; website: string | null;
   };
-  const links = db.prepare(`SELECT id, url, kind, platform, state, title, last_checked_at, went_live_at, removed_at FROM deal_links WHERE deal_id = ? ORDER BY created_at`).all(d.id) as { kind: string; state: string }[];
+  const links = db.prepare(`SELECT id, url, kind, platform, state, title, last_checked_at, went_live_at, removed_at FROM deal_links WHERE deal_id = ? ORDER BY created_at`).all(d.id) as DealLink[];
   const timeline = dealTimeline(d);
   const renewals = (db.prepare(`SELECT id, extra_days, price_cents, currency, status, paid_at, created_at, url_token FROM renewals WHERE deal_id = ? ORDER BY created_at DESC`).all(d.id) as { id: string; extra_days: number; price_cents: number; currency: string; status: string; paid_at: string | null; created_at: string; url_token: string | null }[])
     .map(({ url_token, ...r }) => ({ ...r, renewal_url: r.status === "open" && url_token ? `${config.appUrl}/r/${url_token}` : null }));
   return {
-    id: d.id, title: d.title, usage_type: d.usage_type, platforms: JSON.parse(d.platforms),
+    id: d.id, title: d.title, usage_type: d.usage_type, platforms: JSON.parse(d.platforms) as string[],
     start_date: d.start_date, usage_days: d.usage_days, fee_cents: d.fee_cents, renewal_cents: d.renewal_cents,
     currency: d.currency, remind_days: d.remind_days, notes: d.notes, status: d.status,
     sent_at: d.sent_at, opened_at: d.opened_at, signed_at: d.signed_at, signer_name: d.signer_name, signed_hash: d.signed_hash,

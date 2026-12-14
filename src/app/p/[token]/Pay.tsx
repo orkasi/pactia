@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, fullDate, money } from "@/components/client";
+import { api, errorText, fullDate, money } from "@/components/client";
 import Skeleton from "@/components/Skeleton";
 
 export default function Pay({ token, paid }: { token: string; paid: boolean }) {
@@ -18,7 +18,7 @@ export default function Pay({ token, paid }: { token: string; paid: boolean }) {
         {d.due_date && !d.paid && <p className="muted" style={{ margin: 0 }}>Due by {fullDate(d.due_date)}</p>}
       </div>
       {d.paid || paid ? <div className="note ok">Paid. Thank you.</div> : (
-        <div><button className="btn acc" disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { location.href = (await api(`/api/public/pay/${token}/checkout`, { method: "POST" })).url; } catch (e: any) { setErr(e.message); setBusy(false); } }}>Pay by card</button></div>
+        <div><button className="btn acc" disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { location.href = (await api(`/api/public/pay/${token}/checkout`, { method: "POST" })).url; } catch (e) { setErr(errorText(e)); setBusy(false); } }}>Pay by card</button></div>
       )}
       {err && <div className="err">{err}</div>}
     </div>

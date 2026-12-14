@@ -7,7 +7,7 @@ import { mockCheckoutUrl, reuseOpenSession, stripe } from "./stripe";
 import { sendMail } from "./mail";
 import type { User } from "./session";
 
-export function dealByPayToken(t: string) {
+function dealByPayToken(t: string) {
   const d = db.prepare(`SELECT d.*, b.name brand_name FROM deals d JOIN brands b ON b.id = d.brand_id WHERE d.pay_token = ?`).get(t) as DealRow | undefined;
   if (!t || !d || d.status !== "signed") throw new NotFound("This payment link is not valid.");
   const creator = db.prepare(`SELECT name FROM users WHERE id = ?`).get(d.user_id) as { name: string | null };

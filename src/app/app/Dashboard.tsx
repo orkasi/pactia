@@ -2,17 +2,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, money, shortDate, STAGES, totals, USAGE_LABEL } from "@/components/client";
+import { type Deal, api, errorText, money, shortDate, STAGES, totals, USAGE_LABEL } from "@/components/client";
 import DealCell from "@/components/DealCell";
 import Skeleton from "@/components/Skeleton";
 
 type Me = { email: string | null; name: string | null; plan: string; deals_used: number; deal_limit: number | null; payments: string };
 
-function status(d: any): { cls: string; text: string } {
-  const open = d.renewals?.some((r: any) => r.status === "open");
+function status(d: Deal): { cls: string; text: string } {
+  const open = d.renewals?.some((r) => r.status === "open");
   switch (d.phase) {
     case "ending": return open ? { cls: "tag", text: "Offer sent" } : { cls: "tag bad", text: "Ending" };
-    case "ended": return open ? { cls: "tag", text: "Offer sent" } : d.links?.some((l: any) => l.after_end) ? { cls: "tag bad", text: "Ended, still live" } : { cls: "tag warn", text: "Ended" };
+    case "ended": return open ? { cls: "tag", text: "Offer sent" } : d.links?.some((l) => l.after_end) ? { cls: "tag bad", text: "Ended, still live" } : { cls: "tag warn", text: "Ended" };
     case "active": return d.extra_days > 0 ? { cls: "tag ok", text: "Renewed" } : { cls: "tag ok", text: "Running" };
     case "not_started": return { cls: "tag", text: "Starts " + shortDate(d.start_date) };
     case "cancelled": return { cls: "tag", text: "Cancelled" };
@@ -22,10 +22,10 @@ function status(d: any): { cls: string; text: string } {
 
 type Need = "ending" | "live" | "opened" | "late";
 
-function need(d: any): Need | null {
+function need(d: Deal): Need | null {
   if (d.fee_late) return "late";
   if (d.phase === "ending") return "ending";
-  if (d.phase === "ended" && d.links?.some((l: any) => l.after_end)) return "live";
+  if (d.phase === "ended" && d.links?.some((l) => l.after_end)) return "live";
   if (d.status === "sent" && d.opened_at) return "opened";
   return null;
 }
@@ -34,20 +34,20 @@ const GROUPS = [
   { key: "all", label: "All" }, { key: "running", label: "Running" }, { key: "ending", label: "Ending" },
   { key: "ended", label: "Ended" }, { key: "unsigned", label: "Not signed" },
 ] as const;
-const order = (d: any) => d.phase === "cancelled" ? 3 : !d.signed_at ? 2 : d.phase === "ended" ? 1 : 0;
-function byEnd(a: any, b: any) {
+const order = (d: Deal) => d.phase === "cancelled" ? 3 : !d.signed_at ? 2 : d.phase === "ended" ? 1 : 0;
+function byEnd(a: Deal, b: Deal) {
   const oa = order(a), ob = order(b);
   if (oa !== ob) return oa - ob;
   return oa === 1 ? b.end_date.localeCompare(a.end_date) : a.end_date.localeCompare(b.end_date);
 }
 
-const group = (d: any) => ({ ending: "ending", ended: "ended", active: "running", not_started: "running", draft: "unsigned" } as Record<string, string>)[d.phase] || "cancelled";
+const group = (d: Deal) => ({ ending: "ending", ended: "ended", active: "running", not_started: "running", draft: "unsigned" } as Record<string, string>)[d.phase] || "cancelled";
 
-function SoonCard({ d, i, kind }: { d: any; i: number; kind: Need }) {
+function SoonCard({ d, i, kind }: { d: Deal; i: number; kind: Need }) {
   const s = STAGES[i % STAGES.length];
   const total = Math.max(1, d.remind_days || 30);
   const off = Math.round(163 * (1 - Math.min(1, Math.max(0, d.days_left / total))));
-  const open = d.renewals?.some((r: any) => r.status === "open");
+  const open = d.renewals?.some((r) => r.status === "open");
   const price = money(d.renewal_cents, d.currency);
   const cta = kind === "late" ? "Open deal" : open ? "Offer sent, waiting" : kind === "opened" ? "Open deal" : price ? (kind === "live" ? `Ask for ${price}` : `Send ${price} renewal`) : "Open deal";
   const note = kind === "late" ? `${money(d.fee_cents, d.currency)} fee not paid` : kind === "ending" ? `Ends ${shortDate(d.end_date)}` : kind === "live" ? `Ended ${shortDate(d.end_date)}, still live` : "Opened, not signed yet";
@@ -76,7 +76,7 @@ function SoonCard({ d, i, kind }: { d: any; i: number; kind: Need }) {
 
 export default function Dashboard() {
   const [me, setMe] = useState<Me | null>(null);
-  const [deals, setDeals] = useState<any[] | null>(null);
+  const [deals, setDeals] = useState<Deal[] | null>(null);
   const [today, setToday] = useState("");
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -84,7 +84,7 @@ export default function Dashboard() {
 
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const load = () => api<{ deals: any[] }>("/api/deals").then((r) => setDeals(r.deals));
+  const load = () => api<{ deals: Deal[] }>("/api/deals").then((r) => setDeals(r.deals));
 
   useEffect(() => {
     setToday(new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" }));
@@ -112,7 +112,7 @@ export default function Dashboard() {
     try {
       const r = await api<{ dev_link: string | null }>("/api/auth/magic", { body: { email } });
       setMsg("Check your email for a sign-in link."); setDevLink(r.dev_link);
-    } catch (err: any) { setMsg(err.message); }
+    } catch (err) { setMsg(errorText(err)); }
   }
 
   return (
