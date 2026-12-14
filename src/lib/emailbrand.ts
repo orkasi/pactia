@@ -17,12 +17,11 @@ const recent = (where: string, ...args: unknown[]) =>
 
 export async function emailBrand(user: User, dealId: string, raw: unknown) {
   const { kind, url } = EmailInput.parse(raw);
-  if (!user.email) throw new BadRequest("Sign in to send emails from Pactia.");
   const row = getDealRow(user, dealId);
   const d = getDeal(user, dealId);
+  if (!d.sample && !user.email) throw new BadRequest("Sign in to send emails from Pactia.");
   const to = d.brand.contact_email;
   if (!to) throw new BadRequest(`Add ${d.brand.name}'s email first.`);
-  if (d.sample && kind !== "sign") throw new BadRequest("This is a sample deal, so there's nobody to email.");
   if (recent(`deal_id = ? AND data = ? AND created_at > datetime('now', '-10 minutes')`, d.id, JSON.stringify({ kind })))
     throw new BadRequest(`You emailed ${d.brand.name} about this a few minutes ago.`);
   if (recent(`user_id = ? AND created_at > datetime('now', '-1 day')`, user.id) >= DAILY)
@@ -43,10 +42,12 @@ export async function emailBrand(user: User, dealId: string, raw: unknown) {
     link = d.pay_url;
   }
 
-  const who = user.name?.trim() || user.email;
-  const { subject, body } = brandMessage(kind, d, link, extra);
-  const text = `${body}\n\nThanks,\n${who}\n\n--\nSent with Pactia for ${who}. Reply to this email to reach them.`;
-  await sendMail({ to, subject, text, fromName: `${who} via Pactia`, replyTo: user.email });
+  if (!d.sample) {
+    const who = user.name?.trim() || user.email!;
+    const { subject, body } = brandMessage(kind, d, link, extra);
+    const text = `${body}\n\nThanks,\n${who}\n\n--\nSent with Pactia for ${who}. Reply to this email to reach them.`;
+    await sendMail({ to, subject, text, fromName: `${who} via Pactia`, replyTo: user.email! });
+  }
   logEvent("brand.emailed", { dealId: d.id, userId: user.id, data: { kind } });
-  return { sent_to: to, ...(kind === "sign" && { sign_url: link }) };
+  return { sent_to: to, sample: d.sample, ...(kind === "sign" && { sign_url: link }) };
 }

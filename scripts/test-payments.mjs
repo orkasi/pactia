@@ -32,14 +32,17 @@ async function payMock(j, url, email) {
 {
   const j = client(); await j("/api/me");
   const add = await j("/api/sample", { method: "POST" });
-  ok(add.s === 200 && add.d.added === 6, "sample: adds 6 deals");
+  ok(add.s === 200 && add.d.added === 9, "sample: adds 9 deals");
   const again = await j("/api/sample", { method: "POST" });
   ok(again.d.added === 0, "sample: second press adds nothing");
   const me = (await j("/api/me")).d;
   ok(me.deals_used === 0 && me.deal_limit === 3, "sample: does not use the free plan's 3 deals");
   const deals = (await j("/api/deals")).d.deals;
-  const by = Object.fromEntries(deals.map((d) => [d.brand.name, d]));
-  ok(deals.length === 6 && deals.every((d) => d.sample), "sample: 6 deals marked as sample");
+  const main = new Set(["Morning routine video", "Iced latte at home", "Lip tint try-on", "Headphones try-on", "Evening wind-down", "Plant care routine"]);
+  const by = Object.fromEntries(deals.filter((d) => main.has(d.title)).map((d) => [d.brand.name, d]));
+  ok(deals.length === 9 && deals.every((d) => d.sample), "sample: 9 deals marked as sample");
+  const glow = deals.filter((d) => d.brand.name === "Glow Labs");
+  ok(glow.length === 3 && new Set(glow.map((d) => d.brand.id)).size === 1 && new Set(deals.map((d) => d.brand.id)).size === 6, "sample: Glow Labs has 3 deals under one brand, 6 brands in all");
   ok(deals.every((d) => d.cover?.startsWith("/img/")), "sample: every deal has a video cover");
   ok(by["Glow Labs"].phase === "ending", "sample: Glow Labs is ending (" + by["Glow Labs"].phase + " " + by["Glow Labs"].days_left + "d)");
   ok(by["Nomad Coffee"].phase === "ended" && by["Nomad Coffee"].links[0].after_end, "sample: Nomad Coffee ended, brand post still up");
@@ -51,6 +54,9 @@ async function payMock(j, url, email) {
   ok(by["Lumen Candles"].fee_late && !by["Lumen Candles"].fee_paid_at, "sample: Lumen Candles's bank transfer is late");
   ok(by["Glow Labs"].fee_paid_via === "marked" && by["Nomad Coffee"].fee_paid_via === "card", "sample: one fee marked paid, one paid by card");
   ok(by["Field Beauty"].pay_method === "transfer" && !by["Field Beauty"].fee_due_date, "sample: unsigned deal has payment terms, no due date yet");
+  ok(deals.every((d) => d.brand.contact_email?.endsWith(".example")), "sample: every brand has an email");
+  const sm = await j(`/api/deals/${by["Lumen Candles"].id}/email`, { body: { kind: "fee" } });
+  ok(sm.s === 200 && sm.d.sample && sm.d.sent_to === "hello@lumencandles.example", "sample: email button works without sending anything");
   const ev = (await j(`/api/deals/${by["Glow Labs"].id}/events`)).d.events.map((e) => e.type);
   ok(ev.includes("deal.signed") && ev.includes("deal.created"), "sample: history filled");
   const proof = await j(`/api/deals/${by["Glow Labs"].id}/proof`);

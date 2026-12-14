@@ -28,6 +28,12 @@ const SAMPLES: Sample[] = [
     renewals: [{ created: -15, extra: 60, price: 30000, status: "paid", paid: -12 }], pay: { method: "card", within: 7, paid: -50 } },
   { brand: "Lumen Candles", title: "Evening wind-down", cover: "candle.webp", usage: "spark", platforms: ["tiktok"], start: -20, days: 90, fee: 35000, renewal: 10000, status: "signed", signer: "Ines Rocha",
     pay: { method: "transfer", within: 14, details: BANK } },
+  { brand: "Glow Labs", title: "Night serum launch", cover: "bottle.webp", usage: "organic", platforms: ["instagram", "tiktok"], start: -110, days: 30, fee: 40000, renewal: 12000, status: "signed", signer: "Maya Chen",
+    pay: { method: "card", within: 7, paid: -112 } },
+  { brand: "Glow Labs", title: "Sunscreen on the go", cover: "sunglasses.webp", usage: "paid_ads", platforms: ["instagram"], start: 12, days: 45, fee: 65000, renewal: 18000, status: "sent", opened: -2,
+    pay: { method: "grade", within: 14, details: "Grade, to the email on my invoice." } },
+  { brand: "Nomad Coffee", title: "Breakfast with Nomad", cover: "granola.webp", usage: "organic", platforms: ["tiktok"], start: -6, days: 60, fee: 55000, renewal: 15000, status: "signed", signer: "Leo Park",
+    pay: { method: "card", within: 7, paid: -8 } },
   { brand: "Pine Studio", title: "Plant care routine", cover: "plant.webp", usage: "paid_ads", platforms: ["instagram"], start: -55, days: 30, fee: 60000, renewal: 20000, status: "signed", signer: "Noor Ali",
     renewals: [{ created: -24, extra: 30, price: 20000, status: "open" }], pay: { method: "other", within: 30, details: "PayPal to the email on my invoice.", paid: -40 } },
 ];
@@ -41,9 +47,14 @@ function hasSampleDeals(userId: string) {
 export function addSampleDeals(user: User) {
   if (hasSampleDeals(user.id)) return { added: 0 };
   db.transaction(() => {
+    const brands = new Map<string, string>();
     for (const s of SAMPLES) {
-      const brandId = id("brand");
-      db.prepare(`INSERT INTO brands (id, user_id, name) VALUES (?,?,?)`).run(brandId, user.id, s.brand);
+      let brandId = brands.get(s.brand);
+      if (!brandId) {
+        brandId = id("brand");
+        brands.set(s.brand, brandId);
+        db.prepare(`INSERT INTO brands (id, user_id, name, contact_email) VALUES (?,?,?,?)`).run(brandId, user.id, s.brand, `hello@${s.brand.toLowerCase().replace(/\W/g, "")}.example`);
+      }
       const dealId = id("deal");
       const created = stamp(s.start - 6, 10);
       const sent = stamp(s.start - 4);

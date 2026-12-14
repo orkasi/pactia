@@ -29,9 +29,9 @@ function BrandMail({ d, mail, onSent }: { d: Deal; mail: Mail; onSent: (signUrl?
     setBusy(false);
   };
   const send = () => go(async () => {
-    const r = await api<{ sent_to: string; sign_url?: string }>(`/api/deals/${d.id}/email`, { body: mail });
+    const r = await api<{ sent_to: string; sample: boolean; sign_url?: string }>(`/api/deals/${d.id}/email`, { body: mail });
     await onSent(r.sign_url);
-    return `Sent to ${r.sent_to}. Replies go to you.`;
+    return r.sample ? `This is a sample, so nothing went out. On a real deal it goes to ${r.sent_to} and replies come to you.` : `Sent to ${r.sent_to}. Replies go to you.`;
   });
   const save = (e: React.FormEvent) => { e.preventDefault(); go(async () => { await api(`/api/brands/${d.brand.id}`, { method: "PATCH", body: { contact_email: email.trim() } }); await onSent(); return "Saved."; }); };
   const mailto = mail.url !== null && brandMail(mail.kind, d, mail.url ?? null, mail.extra);
