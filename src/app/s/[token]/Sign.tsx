@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, money, payTerms, USAGE_LABEL } from "@/components/client";
+import { api, fullDate, money, payTerms, USAGE_LABEL } from "@/components/client";
 
 export default function Sign({ token }: { token: string }) {
   const [d, setD] = useState<any>(null);
@@ -20,8 +20,8 @@ export default function Sign({ token }: { token: string }) {
         <div className="row" style={{ gap: 28 }}>
           <div><div className="muted" style={{ fontSize: 13 }}>Use</div><b>{USAGE_LABEL[t.usage_type]}</b></div>
           <div><div className="muted" style={{ fontSize: 13 }}>Platforms</div><b>{t.platforms.join(", ") || "Any"}</b></div>
-          <div><div className="muted" style={{ fontSize: 13 }}>From</div><b>{t.start_date}</b></div>
-          <div><div className="muted" style={{ fontSize: 13 }}>Until</div><b>{d.end_date}</b> <span className="muted">({t.usage_days} days)</span></div>
+          <div><div className="muted" style={{ fontSize: 13 }}>From</div><b>{fullDate(t.start_date)}</b></div>
+          <div><div className="muted" style={{ fontSize: 13 }}>Until</div><b>{fullDate(d.end_date)}</b> <span className="muted">({t.usage_days} days)</span></div>
           <div><div className="muted" style={{ fontSize: 13 }}>Fee</div><b>{money(t.fee_cents, t.currency) || "None"}</b></div>
         </div>
         {t.payment && <p style={{ margin: 0 }}><b>Payment:</b> {payTerms(t.payment)}.</p>}

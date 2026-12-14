@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { api, fullDate, localDay, localTime, money, PAY_LABEL, phasePill, toCents, USAGE_LABEL } from "@/components/client";
+import { api, brandMail, fullDate, localDay, localTime, money, PAY_LABEL, phasePill, toCents, USAGE_LABEL } from "@/components/client";
 
 function CopyLink({ url }: { url: string }) {
   const [done, setDone] = useState(false);
@@ -44,7 +44,7 @@ function Timeline({ d }: { d: any }) {
   );
 }
 
-type Step = { text: string; action?: { label: string; run: () => void }; copy?: string | null };
+type Step = { text: string; action?: { label: string; run: () => void }; copy?: string | null; mail?: string | null };
 
 export default function DealView({ id }: { id: string }) {
   const [d, setD] = useState<any>(null);
@@ -86,16 +86,17 @@ export default function DealView({ id }: { id: string }) {
     text: late ? `${d.brand.name} hasn't paid the ${fee} fee. It was due on ${fullDate(d.fee_due_date)}.` : `Waiting for ${d.brand.name} to pay the ${fee} fee${d.fee_due_date ? ` by ${fullDate(d.fee_due_date)}` : ""}.`,
     action: d.pay_method === "card" ? undefined : { label: "Mark as paid", run: () => markPaid(true) },
     copy: d.pay_url,
+    mail: late ? brandMail("fee", d, d.pay_url) : null,
   });
 
   const step: Step | null =
     d.status === "cancelled" ? null
-    : d.status === "draft" ? { text: `Send ${d.brand.name} the terms. They sign with their name, no account needed.`, action: signUrl ? undefined : { label: "Get signing link", run: sendLink }, copy: signUrl }
-    : d.status === "sent" ? { text: d.opened_at ? `${d.brand.name} opened the terms on ${fullDate(localDay(d.opened_at))} and hasn't signed yet.` : `Sent. ${d.brand.name} hasn't opened the terms yet.`, action: signUrl ? undefined : { label: "Make a new signing link", run: sendLink }, copy: signUrl }
+    : d.status === "draft" ? { text: `Send ${d.brand.name} the terms. They sign with their name, no account needed.`, action: signUrl ? undefined : { label: "Get signing link", run: sendLink }, copy: signUrl, mail: signUrl && brandMail("sign", d, signUrl) }
+    : d.status === "sent" ? { text: d.opened_at ? `${d.brand.name} opened the terms on ${fullDate(localDay(d.opened_at))} and hasn't signed yet.` : `Sent. ${d.brand.name} hasn't opened the terms yet.`, action: signUrl ? undefined : { label: "Make a new signing link", run: sendLink }, copy: signUrl, mail: signUrl && brandMail("sign", d, signUrl) }
     : owed && d.fee_late ? feeStep(true)
-    : openRenewal ? { text: `${d.brand.name} has an offer for ${openRenewal.extra_days} more days at ${money(openRenewal.price_cents, openRenewal.currency)}. Send them the link.`, copy: openRenewal.renewal_url }
+    : openRenewal ? { text: `${d.brand.name} has an offer for ${openRenewal.extra_days} more days at ${money(openRenewal.price_cents, openRenewal.currency)}. Send them the link.`, copy: openRenewal.renewal_url, mail: brandMail("renewal", d, openRenewal.renewal_url, { days: openRenewal.extra_days, price: money(openRenewal.price_cents, openRenewal.currency) }) }
     : d.phase === "ending" || d.phase === "ended" ? {
-        text: d.phase === "ending" ? `Rights end on ${d.end_date}.` : stillUp ? `Rights ended on ${d.end_date} and the brand's post is still up.` : `Rights ended on ${d.end_date}.`,
+        text: d.phase === "ending" ? `Rights end on ${fullDate(d.end_date)}.` : stillUp ? `Rights ended on ${fullDate(d.end_date)} and the brand's post is still up.` : `Rights ended on ${fullDate(d.end_date)}.`,
         action: price ? { label: `Send ${price} renewal`, run: () => renew("30", String(d.renewal_cents / 100)) } : { label: "Make a renewal offer", run: () => jump("renewal") } }
     : owed ? feeStep(false)
     : d.links.length === 0 ? { text: "Add the link to your video so Pactia can check it.", action: { label: "Add a link", run: () => jump("links") } }
@@ -114,13 +115,14 @@ export default function DealView({ id }: { id: string }) {
           <p>{step.text}</p>
           {step.action && <button className="btn acc" disabled={!!busy} onClick={step.action.run}>{step.action.label}</button>}
           {step.copy && <CopyLink url={step.copy} />}
+          {step.mail && <div><a className="btn ghost sm" href={step.mail}>Email {d.brand.name}</a></div>}
         </div>
       )}
 
       <div className="card grid">
         <div className="row" style={{ gap: 28 }}>
-          <div><div className="muted" style={{ fontSize: 13 }}>Starts</div><b>{d.start_date}</b></div>
-          <div><div className="muted" style={{ fontSize: 13 }}>Ends</div><b>{d.end_date}</b>{d.extra_days > 0 && <span className="muted"> (+{d.extra_days} days renewed)</span>}</div>
+          <div><div className="muted" style={{ fontSize: 13 }}>Starts</div><b>{fullDate(d.start_date)}</b></div>
+          <div><div className="muted" style={{ fontSize: 13 }}>Ends</div><b>{fullDate(d.end_date)}</b>{d.extra_days > 0 && <span className="muted"> (+{d.extra_days} days renewed)</span>}</div>
           <div><div className="muted" style={{ fontSize: 13 }}>Fee</div><b>{money(d.fee_cents, d.currency) || "None"}</b></div>
           <div><div className="muted" style={{ fontSize: 13 }}>Platforms</div><b>{d.platforms.join(", ") || "Any"}</b></div>
         </div>
@@ -130,7 +132,7 @@ export default function DealView({ id }: { id: string }) {
       <div className="card grid">
         <h2>Terms</h2>
         {d.status === "signed" ? (
-          <p style={{ margin: 0 }}>Signed by {d.signer_name} on {d.signed_at?.slice(0, 10)}. <Link href={`/app/deals/${id}/proof`}>See the signed copy</Link></p>
+          <p style={{ margin: 0 }}>Signed by {d.signer_name} on {d.signed_at && fullDate(localDay(d.signed_at))}. <Link href={`/app/deals/${id}/proof`}>See the signed copy</Link></p>
         ) : d.status === "cancelled" ? <p className="muted" style={{ margin: 0 }}>This deal is cancelled.</p> : (
           <>
             <p className="muted" style={{ margin: 0 }}>{d.status === "sent" ? "Not signed yet." : "Not sent yet."} You can still change the terms.</p>

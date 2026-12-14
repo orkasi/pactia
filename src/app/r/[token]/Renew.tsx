@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, money, USAGE_LABEL } from "@/components/client";
+import { api, fullDate, money, USAGE_LABEL } from "@/components/client";
 
 export default function Renew({ token, paid }: { token: string; paid: boolean }) {
   const [d, setD] = useState<any>(null);
@@ -14,7 +14,7 @@ export default function Renew({ token, paid }: { token: string; paid: boolean })
     <div className="grid" style={{ gap: 18 }}>
       <div><h1>Keep using this content</h1><div className="muted">{d.deal.brand} · {d.deal.title}</div></div>
       <div className="card grid">
-        <p style={{ margin: 0 }}>Your {USAGE_LABEL[d.deal.usage_type]?.toLowerCase()} rights end on <b>{d.deal.end_date}</b>.</p>
+        <p style={{ margin: 0 }}>Your {USAGE_LABEL[d.deal.usage_type]?.toLowerCase()} rights end on <b>{fullDate(d.deal.end_date)}</b>.</p>
         <p style={{ margin: 0, fontSize: 20 }}><b>{d.extra_days} more days</b> for <b>{money(d.price_cents, d.currency)}</b></p>
       </div>
       {d.status === "paid" || paid ? <div className="note">Paid. Thank you. The new end date is saved for both sides.</div>

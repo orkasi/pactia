@@ -66,3 +66,17 @@ export function payTerms(p: { method: string; within_days: number | null } | nul
   const when = p.within_days == null ? "" : p.within_days === 0 ? ", when the brand signs" : `, within ${p.within_days} days of signing`;
   return PAY_LABEL[p.method] + when;
 }
+
+type MailKind = "sign" | "renewal" | "fee";
+export function brandMail(kind: MailKind, d: any, url: string | null, extra: { days?: number; price?: string } = {}) {
+  const to = d.brand?.contact_email;
+  if (!to) return null;
+  const fee = money(d.fee_cents, d.currency);
+  const [subject, lines] = {
+    sign: [`Terms for ${d.title}`, [`Here are the terms for ${d.title}. You can read and sign them here, no account needed:`, url]],
+    renewal: [`More time for ${d.title}`, [`The usage rights for ${d.title} end on ${fullDate(d.end_date)}. If you'd like to keep running it, you can add ${extra.days} more days for ${extra.price} here:`, url]],
+    fee: [`${fee} fee for ${d.title}`, url ? [`A quick reminder about the ${fee} fee for ${d.title}. You can pay it here:`, url] : [`A quick reminder about the ${fee} fee for ${d.title}. The payment details are in the signed terms.`]],
+  }[kind] as [string, (string | null)[]];
+  const body = ["Hi,", lines.filter(Boolean).join("\n"), "Thanks"].join("\n\n");
+  return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}

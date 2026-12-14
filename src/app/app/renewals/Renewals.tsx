@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api, localDay, money, shortDate, totals } from "@/components/client";
+import { api, brandMail, localDay, money, shortDate, totals } from "@/components/client";
 import DealCell from "@/components/DealCell";
 
 const STATUS: Record<string, { cls: string; text: string }> = {
@@ -45,15 +45,15 @@ export default function Renewals() {
                 <table className="t">
                   <thead><tr><th scope="col" style={{ width: "36%" }}>Video</th><th scope="col">Extra time</th><th scope="col">Price</th><th scope="col">Sent</th><th scope="col"><span className="sr-only">Link</span></th></tr></thead>
                   <tbody>
-                    {waiting.map(({ d, i, r }) => (
+                    {waiting.map(({ d, i, r }) => { const mail = r.renewal_url && brandMail("renewal", d, r.renewal_url, { days: r.extra_days, price: money(r.price_cents, r.currency) }); return (
                       <tr key={r.id}>
                         <th scope="row"><DealCell d={d} i={i} /></th>
                         <td>{r.extra_days} days</td>
                         <td>{money(r.price_cents, r.currency)}</td>
                         <td className="mono">{shortDate(localDay(r.created_at))}</td>
-                        <td><CopyButton url={r.renewal_url} /></td>
+                        <td><div className="row" style={{ gap: 6, flexWrap: "nowrap" }}><CopyButton url={r.renewal_url} />{mail && <a className="btn ghost sm" href={mail}>Email</a>}</div></td>
                       </tr>
-                    ))}
+                    ); })}
                   </tbody>
                 </table>
               </div>

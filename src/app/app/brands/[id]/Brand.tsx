@@ -88,7 +88,7 @@ export default function Brand({ id }: { id: string }) {
         )}
       </div>
 
-      <form className="card form" onSubmit={save}>
+      <form className="card form" style={{ maxWidth: "none" }} onSubmit={save}>
         <h2 className="full" style={{ margin: 0 }}>Details</h2>
         {FIELDS.map((x) => (
           <label key={x.k}>{x.label}<input type={"type" in x ? x.type : "text"} required={"required" in x} placeholder={"placeholder" in x ? x.placeholder : undefined} value={f[x.k] ?? ""} onChange={(e) => setF({ ...f, [x.k]: e.target.value })} /></label>
