@@ -137,7 +137,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
   .form{grid-template-columns:1fr}
 }
 @media (max-width:600px){
-  .t{min-width:0}
+  .t{min-width:0}.t-name span{white-space:normal}.t-name b{white-space:nowrap}
   .stat{padding:14px 16px}.stat b{font-size:24px}
   .t th,.t td{padding:10px 8px}.t th:first-child,.t td:first-child{padding-left:12px}
   .sm-hide-24 :is(th,td):is(:nth-child(2),:nth-child(4)),.sm-hide-2 :is(th,td):nth-child(2),.sm-hide-23 :is(th,td):is(:nth-child(2),:nth-child(3)){display:none}
