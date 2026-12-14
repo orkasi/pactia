@@ -137,7 +137,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 }
 @media (max-width:600px){
   .t{min-width:0}
-  .t th,.t td{padding:10px 12px}
+  .t th,.t td{padding:10px 8px}.t th:first-child,.t td:first-child{padding-left:12px}
   .sm-hide-24 :is(th,td):is(:nth-child(2),:nth-child(4)),.sm-hide-2 :is(th,td):nth-child(2),.sm-hide-23 :is(th,td):is(:nth-child(2),:nth-child(3)){display:none}
 }
 @media print{.side-nav,.no-print{display:none!important}.shell,.panel{padding:0;background:none;box-shadow:none}}
@@ -170,3 +170,4 @@ button.link{appearance:none;border:0;background:none;padding:0;font:inherit;colo
 --ok:#7ed39b;--okbg:#17301f;--warn:#f1c56d;--warnbg:#33290f;--bad:#ff8e84;--badbg:#3b1b19}
 [data-theme=dark] .tl-extra{background:repeating-linear-gradient(-45deg,#1e3a28 0 6px,#244531 6px 12px)}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:16px 24px}.facts>div>div{font-size:13px;color:var(--soft)}
+.t .mono{white-space:nowrap}
