@@ -2,13 +2,14 @@
 import { useEffect, useState } from "react";
 import { api, money, totals } from "@/components/client";
 import { byMonth, unpaid } from "@/components/income";
+import Skeleton from "@/components/Skeleton";
 
 const monthName = (m: string) => new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 export default function Income() {
   const [deals, setDeals] = useState<any[] | null>(null);
   useEffect(() => { api<{ deals: any[] }>("/api/deals").then((r) => setDeals(r.deals)); }, []);
-  if (!deals) return <div className="page-head"><h1>Income</h1></div>;
+  if (!deals) return <Skeleton title="Income" />;
 
   const rows = byMonth(deals);
   const year = String(new Date().getUTCFullYear());

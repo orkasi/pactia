@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, money, shortDate, STAGES, totals, USAGE_LABEL } from "@/components/client";
 import DealCell from "@/components/DealCell";
+import Skeleton from "@/components/Skeleton";
 
 type Me = { email: string | null; name: string | null; plan: string; deals_used: number; deal_limit: number | null; payments: string };
 
@@ -120,6 +121,8 @@ export default function Dashboard() {
         <div><span className="eyebrow">{today}</span><h1>{title || " "}</h1>{renewable && <div className="muted">{renewable} you can renew this month</div>}</div>
         <Link className="btn" href="/app/deals/new">+ Add deal</Link>
       </div>
+
+      {deals === null && <Skeleton head={false} />}
 
       {needs.length > 0 && (
         <section aria-label="Needs you" className="soon-row">

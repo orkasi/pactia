@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, fullDate, money, USAGE_LABEL } from "@/components/client";
+import Skeleton from "@/components/Skeleton";
 
 export default function Renew({ token, paid }: { token: string; paid: boolean }) {
   const [d, setD] = useState<any>(null);
@@ -9,15 +10,15 @@ export default function Renew({ token, paid }: { token: string; paid: boolean })
   const load = () => api(`/api/public/renewal/${token}`).then(setD).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, [token]);
   if (err && !d) return <div className="card"><h2>Link not valid</h2><p className="muted">{err}</p></div>;
-  if (!d) return <div className="muted">Loading…</div>;
+  if (!d) return <Skeleton head={false} rows={2} />;
   return (
     <div className="grid" style={{ gap: 18 }}>
-      <div><h1>Keep using this content</h1><div className="muted">{d.deal.brand} · {d.deal.title}</div></div>
+      <div className="doc-head"><h1>Keep using this content</h1><div className="muted">{d.deal.brand} · {d.deal.title}</div></div>
       <div className="card grid">
         <p style={{ margin: 0 }}>Your {USAGE_LABEL[d.deal.usage_type]?.toLowerCase()} rights end on <b>{fullDate(d.deal.end_date)}</b>.</p>
         <p style={{ margin: 0, fontSize: 20 }}><b>{d.extra_days} more days</b> for <b>{money(d.price_cents, d.currency)}</b></p>
       </div>
-      {d.status === "paid" || paid ? <div className="note">Paid. Thank you. The new end date is saved for both sides.</div>
+      {d.status === "paid" || paid ? <div className="note ok">Paid. Thank you. The new end date is saved for both sides.</div>
         : d.status !== "open" ? <div className="note">This renewal is closed.</div>
         : <div className="row">
             <button className="btn acc" disabled={busy} onClick={async () => { setBusy(true); try { location.href = (await api(`/api/public/renewal/${token}/checkout`, { method: "POST" })).url; } catch (e: any) { setErr(e.message); setBusy(false); } }}>Pay by card</button>

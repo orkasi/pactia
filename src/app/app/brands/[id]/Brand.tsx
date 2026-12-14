@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, phasePill, shortDate, totals, USAGE_LABEL } from "@/components/client";
 import DealCell from "@/components/DealCell";
 import { paidItems } from "@/components/income";
+import Skeleton from "@/components/Skeleton";
 
 const FIELDS = [
   { k: "name", label: "Name", required: true },
@@ -32,7 +33,7 @@ export default function Brand({ id }: { id: string }) {
   useEffect(() => { load(); }, [load]);
 
   if (b === false) return <div className="card"><h2>Brand not found</h2><Link href="/app/brands">All brands</Link></div>;
-  if (!b) return <div className="muted">Loading…</div>;
+  if (!b) return <Skeleton rows={4} />;
   const kept = deals.filter((d) => d.phase !== "cancelled");
   const earned = totals(kept.flatMap(paidItems));
   const waiting = totals(kept.filter((d) => d.status === "signed" && d.fee_cents > 0 && !d.fee_paid_at && d.pay_method).map((d) => ({ price_cents: d.fee_cents, currency: d.currency })));

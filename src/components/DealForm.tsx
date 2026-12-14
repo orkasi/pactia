@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, CURRENCIES, toCents, today } from "@/components/client";
+import { api, CURRENCIES, PLATFORM_LABEL, toCents, today } from "@/components/client";
 
-const PLATFORMS = ["instagram", "tiktok", "youtube", "facebook"];
+const PLATFORMS = Object.keys(PLATFORM_LABEL);
 const cents = (c: number | null | undefined) => (c == null ? "" : String(c / 100));
 
 export default function DealForm({ deal }: { deal?: any }) {
@@ -76,13 +76,13 @@ export default function DealForm({ deal }: { deal?: any }) {
         <div className="row" style={{ gap: 8 }}>
           {PLATFORMS.map((p) => (
             <button type="button" key={p} className={f.platforms.includes(p) ? "btn" : "btn ghost"} style={{ padding: "6px 12px", fontSize: 13 }}
-              onClick={() => set("platforms", f.platforms.includes(p) ? f.platforms.filter((x) => x !== p) : [...f.platforms, p])}>{p}</button>
+              onClick={() => set("platforms", f.platforms.includes(p) ? f.platforms.filter((x) => x !== p) : [...f.platforms, p])}>{PLATFORM_LABEL[p]}</button>
           ))}
         </div>
       </label>
       <label>Usage starts<input type="date" required value={f.start_date} onChange={(e) => set("start_date", e.target.value)} /></label>
       <label>For how many days<input type="number" min={1} required value={f.usage_days} onChange={(e) => set("usage_days", e.target.value)} /></label>
-      <label>Fee ({cur})
+      <label>Fee
         <div className="money">
           <input inputMode="decimal" value={f.fee} onChange={(e) => set("fee", e.target.value)} placeholder="400" />
           <select value={f.currency} onChange={(e) => set("currency", e.target.value)} aria-label="Currency">{CURRENCIES.map((c) => <option key={c} value={c}>{c.toUpperCase()}</option>)}</select>

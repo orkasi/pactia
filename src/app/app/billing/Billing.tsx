@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/components/client";
+import Skeleton from "@/components/Skeleton";
 
 export default function Billing({ upgraded }: { upgraded: boolean }) {
   const [me, setMe] = useState<any>(null);
@@ -10,7 +11,7 @@ export default function Billing({ upgraded }: { upgraded: boolean }) {
   async function go(path: string, b?: unknown) {
     try { const r = await api(path, { method: "POST", body: b }); if (r.url) location.href = r.url; } catch (e: any) { setErr(e.message); }
   }
-  if (!me) return <div className="muted">Loading…</div>;
+  if (!me) return <Skeleton head={false} rows={2} />;
   return (
     <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 16 }}>
       {upgraded && <div className="note" style={{ gridColumn: "1/-1" }}>You&apos;re on Pro now.</div>}

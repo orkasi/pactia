@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, brandMail, localDay, money, shortDate, totals } from "@/components/client";
 import DealCell from "@/components/DealCell";
+import Skeleton from "@/components/Skeleton";
 
 const STATUS: Record<string, { cls: string; text: string }> = {
   paid: { cls: "tag ok", text: "Paid" },
@@ -20,7 +21,7 @@ function CopyButton({ url }: { url: string | null }) {
 export default function Renewals() {
   const [deals, setDeals] = useState<any[] | null>(null);
   useEffect(() => { api<{ deals: any[] }>("/api/deals").then((r) => setDeals(r.deals)); }, []);
-  if (!deals) return <div className="page-head"><h1>Renewals</h1></div>;
+  if (!deals) return <Skeleton title="Renewals" />;
 
   const rows = deals.flatMap((d, i) => d.renewals.map((r: any) => ({ d, i, r })));
   const waiting = rows.filter((x) => x.r.status === "open").sort((a, b) => a.r.created_at.localeCompare(b.r.created_at));

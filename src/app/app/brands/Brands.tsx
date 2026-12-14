@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, shortDate, STAGES, totals } from "@/components/client";
 import { paidItems } from "@/components/income";
+import Skeleton from "@/components/Skeleton";
 
 export default function Brands() {
   const router = useRouter();
   const [data, setData] = useState<{ brands: any[]; deals: any[] } | null>(null);
   useEffect(() => { Promise.all([api("/api/brands"), api("/api/deals")]).then(([b, d]) => setData({ brands: b.brands, deals: d.deals })); }, []);
-  if (!data) return <div className="page-head"><h1>Brands</h1></div>;
+  if (!data) return <Skeleton title="Brands" rows={4} />;
   const rows = data.brands.map((b) => {
     const deals = data.deals.filter((d) => d.brand.id === b.id && d.phase !== "cancelled");
     const live = deals.filter((d) => ["active", "ending", "not_started"].includes(d.phase)).length;

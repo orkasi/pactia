@@ -103,7 +103,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
 .tl-base{background:#e2dafc}.tl-extra{background:repeating-linear-gradient(-45deg,#d6f0e0 0 6px,#c3e8d1 6px 12px)}
 .tl-done{background:var(--acc);opacity:.9}
 .tl-now{position:absolute;top:-5px;width:2px;height:20px;background:var(--ink);transform:translateX(-1px);border-radius:2px}
-.tl-now em{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font:600 11px Inter,sans-serif;font-style:normal;color:var(--ink);white-space:nowrap}
+.tl-now em{position:absolute;top:-20px;left:1px;transform:translateX(calc(var(--p,.5) * -100%));font:600 11px Inter,sans-serif;font-style:normal;color:var(--ink);white-space:nowrap}
 .tl-legend{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--soft)}.tl-key{color:var(--ok);font-weight:600}
 .exports{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px}.exports a{color:var(--soft);text-underline-offset:3px}.exports a:hover{color:var(--ink)}
 .note{padding:12px 14px;border-radius:14px;background:#efe9ff;font-size:14px}
@@ -152,3 +152,10 @@ button.link{appearance:none;border:0;background:none;padding:0;font:inherit;colo
 .or{display:flex;align-items:center;gap:12px;color:var(--soft);font-size:13px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .side-foot{margin-top:auto;padding:4px 12px;font-size:14px}
 .side-foot a,.side-foot button{color:var(--soft);background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:none}.side-foot a:hover,.side-foot button:hover{color:var(--acc)}
+.sk{border-radius:20px;background:linear-gradient(100deg,var(--line2) 30%,var(--card) 50%,var(--line2) 70%);background-size:300% 100%;animation:sk 1.4s ease-in-out infinite}
+@keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.pub{max-width:680px}
+.doc-head{display:grid;gap:8px}
+.note.ok{background:var(--okbg);color:var(--ok);font-weight:500}
+.pub-foot{margin-top:40px;font-size:13px;color:var(--soft)}.pub-foot a{color:var(--ink);font-weight:600;text-decoration:none}

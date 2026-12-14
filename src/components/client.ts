@@ -57,6 +57,9 @@ export function phasePill(phase: string, daysLeft: number) {
   }
 }
 
+export const PLATFORM_LABEL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook" };
+export const platformList = (p: string[]) => p.map((x) => PLATFORM_LABEL[x] ?? x).join(", ") || "Any";
+
 export const CURRENCIES = ["usd", "eur", "gbp", "cad", "aud", "try", "chf", "sek", "nok", "dkk", "pln", "nzd"];
 
 export const PAY_LABEL: Record<string, string> = { card: "By card through Pactia", transfer: "By bank transfer", other: "Another way" };

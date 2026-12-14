@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, fullDate, money } from "@/components/client";
+import Skeleton from "@/components/Skeleton";
 
 export default function Pay({ token, paid }: { token: string; paid: boolean }) {
   const [d, setD] = useState<any>(null);
@@ -8,15 +9,15 @@ export default function Pay({ token, paid }: { token: string; paid: boolean }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => { api(`/api/public/pay/${token}`).then(setD).catch((e) => setErr(e.message)); }, [token]);
   if (err && !d) return <div className="card"><h2>Link not valid</h2><p className="muted">{err}</p></div>;
-  if (!d) return <div className="muted">Loading…</div>;
+  if (!d) return <Skeleton head={false} rows={2} />;
   return (
     <div className="grid" style={{ gap: 18 }}>
-      <div><h1>{d.title}</h1><div className="muted">{d.creator ? `${d.creator} and ${d.brand}` : d.brand}</div></div>
+      <div className="doc-head"><h1>{d.title}</h1><div className="muted">{d.creator ? `${d.creator} and ${d.brand}` : d.brand}</div></div>
       <div className="card grid">
         <p style={{ margin: 0, fontSize: 20 }}>Fee <b>{money(d.fee_cents, d.currency)}</b></p>
         {d.due_date && !d.paid && <p className="muted" style={{ margin: 0 }}>Due by {fullDate(d.due_date)}</p>}
       </div>
-      {d.paid || paid ? <div className="note">Paid. Thank you.</div> : (
+      {d.paid || paid ? <div className="note ok">Paid. Thank you.</div> : (
         <div><button className="btn acc" disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { location.href = (await api(`/api/public/pay/${token}/checkout`, { method: "POST" })).url; } catch (e: any) { setErr(e.message); setBusy(false); } }}>Pay by card</button></div>
       )}
       {err && <div className="err">{err}</div>}

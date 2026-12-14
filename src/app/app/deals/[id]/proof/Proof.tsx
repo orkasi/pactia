@@ -1,17 +1,18 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api, money, payTerms, USAGE_LABEL } from "@/components/client";
+import { api, money, payTerms, platformList, USAGE_LABEL } from "@/components/client";
+import Skeleton from "@/components/Skeleton";
 
 export default function Proof({ id }: { id: string }) {
   const [p, setP] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { api(`/api/deals/${id}/proof`).then(setP).catch((e) => setErr(e.message)); }, [id]);
-  if (!p) return <div className="muted">{err || "Loading…"}</div>;
+  if (!p) return <Skeleton err={err} />;
   const { terms: t, signer, signed_at } = p.record;
   const rows: [string, string][] = [
     ["Brand", t.brand], ["Creator", t.creator || "Not set"], ["Use", USAGE_LABEL[t.usage_type]],
-    ["Platforms", t.platforms.join(", ") || "Any"], ["From", t.start_date], ["Length", `${t.usage_days} days`],
+    ["Platforms", platformList(t.platforms)], ["From", t.start_date], ["Length", `${t.usage_days} days`],
     ["Fee", money(t.fee_cents, t.currency) || "None"],
     ...(t.payment ? [["Payment", payTerms(t.payment)] as [string, string]] : []),
     ...(t.renewal_cents != null ? [["Renewal", `${money(t.renewal_cents, t.currency)} for 30 days`] as [string, string]] : []),

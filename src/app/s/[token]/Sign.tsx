@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, fullDate, money, payTerms, USAGE_LABEL } from "@/components/client";
+import { api, fullDate, money, payTerms, platformList, USAGE_LABEL } from "@/components/client";
+import Skeleton from "@/components/Skeleton";
 
 export default function Sign({ token }: { token: string }) {
   const [d, setD] = useState<any>(null);
@@ -9,17 +10,17 @@ export default function Sign({ token }: { token: string }) {
   const [done, setDone] = useState<{ signed_hash: string; pay_url: string | null } | null>(null);
   useEffect(() => { api(`/api/public/sign/${token}`).then(setD).catch((e) => setErr(e.message)); }, [token]);
   if (err && !d) return <div className="card"><h2>Link not valid</h2><p className="muted">{err}</p></div>;
-  if (!d) return <div className="muted">Loading…</div>;
+  if (!d) return <Skeleton head={false} rows={2} />;
   const t = d.terms;
   const signed = d.status === "signed" || done;
   const payUrl = done?.pay_url ?? d.pay_url;
   return (
     <div className="grid" style={{ gap: 18 }}>
-      <div><h1>{t.title}</h1><div className="muted">{t.creator ? `${t.creator} and ${t.brand}` : `Content deal with ${t.brand}`}</div></div>
+      <div className="doc-head"><h1>{t.title}</h1><div className="muted">{t.creator ? `${t.creator} and ${t.brand}` : `Content deal with ${t.brand}`}</div></div>
       <div className="card grid">
         <div className="row" style={{ gap: 28 }}>
           <div><div className="muted" style={{ fontSize: 13 }}>Use</div><b>{USAGE_LABEL[t.usage_type]}</b></div>
-          <div><div className="muted" style={{ fontSize: 13 }}>Platforms</div><b>{t.platforms.join(", ") || "Any"}</b></div>
+          <div><div className="muted" style={{ fontSize: 13 }}>Platforms</div><b>{platformList(t.platforms)}</b></div>
           <div><div className="muted" style={{ fontSize: 13 }}>From</div><b>{fullDate(t.start_date)}</b></div>
           <div><div className="muted" style={{ fontSize: 13 }}>Until</div><b>{fullDate(d.end_date)}</b> <span className="muted">({t.usage_days} days)</span></div>
           <div><div className="muted" style={{ fontSize: 13 }}>Fee</div><b>{money(t.fee_cents, t.currency) || "None"}</b></div>
@@ -31,9 +32,9 @@ export default function Sign({ token }: { token: string }) {
       </div>
       {signed ? (
         <div className="grid">
-          <div className="note">Signed{(d.signer_name || (done && f.name.trim())) ? ` by ${d.signer_name || f.name.trim()}` : ""}. A copy of these terms is kept as proof.</div>
+          <div className="note ok">Signed{(d.signer_name || (done && f.name.trim())) ? ` by ${d.signer_name || f.name.trim()}` : ""}. A copy of these terms is kept as proof.</div>
           {payUrl && <div><a className="btn acc" href={payUrl}>Pay {money(t.fee_cents, t.currency)} by card</a></div>}
-          {d.fee_paid && <div className="note">The fee is paid.</div>}
+          {d.fee_paid && <div className="note ok">The fee is paid.</div>}
         </div>
       ) : (
         <form className="card form" onSubmit={async (e) => { e.preventDefault(); setErr(null); try { const r = await api(`/api/public/sign/${token}`, { body: f }); setDone({ signed_hash: r.signed_hash, pay_url: r.pay_url ?? null }); } catch (e: any) { setErr(e.message); } }}>

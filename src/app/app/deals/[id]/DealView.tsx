@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { api, brandMail, fullDate, localDay, localTime, money, PAY_LABEL, phasePill, toCents, USAGE_LABEL } from "@/components/client";
+import { api, brandMail, fullDate, localDay, localTime, money, PAY_LABEL, phasePill, platformList, toCents, USAGE_LABEL } from "@/components/client";
+import Skeleton from "@/components/Skeleton";
 
 function CopyLink({ url }: { url: string }) {
   const [done, setDone] = useState(false);
@@ -37,7 +38,7 @@ function Timeline({ d }: { d: any }) {
         <span className="tl-base" style={{ width: pct(base) }} />
         {d.extra_days > 0 && <span className="tl-extra" style={{ left: pct(base), width: pct(1 - base) }} />}
         <span className="tl-done" style={{ width: pct(done) }} />
-        {d.phase !== "ended" && d.phase !== "not_started" && <span className="tl-now" style={{ left: pct(done) }}><em>Today</em></span>}
+        {d.phase !== "ended" && d.phase !== "not_started" && <span className="tl-now" style={{ left: pct(done), ["--p" as string]: done }}><em>Today</em></span>}
       </div>
       <div className="tl-legend"><span>{fullDate(d.start_date)}</span>{d.extra_days > 0 && <span className="tl-key">Renewed +{d.extra_days} days</span>}<span>{fullDate(d.end_date)}</span></div>
     </div>
@@ -71,7 +72,7 @@ export default function DealView({ id }: { id: string }) {
     setBusy(null);
   }
 
-  if (!d) return <div className="muted">{err || "Loading…"}</div>;
+  if (!d) return <Skeleton err={err} rows={4} />;
   const p = phasePill(d.phase, d.days_left);
   const openRenewal = d.renewals.find((r: any) => r.status === "open");
   const sendLink = () => run("send", async () => setSignUrl((await api(`/api/deals/${id}/send`, { method: "POST" })).sign_url));
@@ -124,7 +125,7 @@ export default function DealView({ id }: { id: string }) {
           <div><div className="muted" style={{ fontSize: 13 }}>Starts</div><b>{fullDate(d.start_date)}</b></div>
           <div><div className="muted" style={{ fontSize: 13 }}>Ends</div><b>{fullDate(d.end_date)}</b>{d.extra_days > 0 && <span className="muted"> (+{d.extra_days} days renewed)</span>}</div>
           <div><div className="muted" style={{ fontSize: 13 }}>Fee</div><b>{money(d.fee_cents, d.currency) || "None"}</b></div>
-          <div><div className="muted" style={{ fontSize: 13 }}>Platforms</div><b>{d.platforms.join(", ") || "Any"}</b></div>
+          <div><div className="muted" style={{ fontSize: 13 }}>Platforms</div><b>{platformList(d.platforms)}</b></div>
         </div>
         <Timeline d={d} />
       </div>
