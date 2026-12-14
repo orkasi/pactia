@@ -92,10 +92,11 @@ export default function DealView({ id }: { id: string }) {
     mail: late ? brandMail("fee", d, d.pay_url) : null,
   });
 
+  const asReal = d.sample && !signUrl ? " This is a sample deal. A signing link makes it one of your real deals." : "";
   const step: Step | null =
     d.status === "cancelled" ? null
-    : d.status === "draft" ? { text: `Send ${d.brand.name} the terms. They sign with their name, no account needed.`, action: signUrl ? undefined : { label: "Get signing link", run: sendLink }, copy: signUrl, mail: signUrl && brandMail("sign", d, signUrl) }
-    : d.status === "sent" ? { text: d.opened_at ? `${d.brand.name} opened the terms on ${fullDate(localDay(d.opened_at))} and hasn't signed yet.` : `Sent. ${d.brand.name} hasn't opened the terms yet.`, action: signUrl ? undefined : { label: "Make a new signing link", run: sendLink }, copy: signUrl, mail: signUrl && brandMail("sign", d, signUrl) }
+    : d.status === "draft" ? { text: `Send ${d.brand.name} the terms. They sign with their name, no account needed.${asReal}`, action: signUrl ? undefined : { label: "Get signing link", run: sendLink }, copy: signUrl, mail: signUrl && brandMail("sign", d, signUrl) }
+    : d.status === "sent" ? { text: (d.opened_at ? `${d.brand.name} opened the terms on ${fullDate(localDay(d.opened_at))} and hasn't signed yet.` : `Sent. ${d.brand.name} hasn't opened the terms yet.`) + asReal, action: signUrl ? undefined : { label: "Make a new signing link", run: sendLink }, copy: signUrl, mail: signUrl && brandMail("sign", d, signUrl) }
     : owed && d.fee_late ? feeStep(true)
     : openRenewal ? { text: `${d.brand.name} has an offer for ${openRenewal.extra_days} more days at ${money(openRenewal.price_cents, openRenewal.currency)}. Send them the link.`, copy: openRenewal.renewal_url, mail: brandMail("renewal", d, openRenewal.renewal_url, { days: openRenewal.extra_days, price: money(openRenewal.price_cents, openRenewal.currency) }) }
     : d.phase === "ending" || d.phase === "ended" ? {

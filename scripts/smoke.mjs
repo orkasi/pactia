@@ -57,8 +57,17 @@ ok(r.status === 200 && r.data.title === "Teaser, cut 3" && r.data.usage_days ===
 r = await call(`/api/public/sign/${oldSign}`, { jar: false }); ok(r.status === 404, "old signing link stops after an edit");
 r = await call("/api/deals/export"); ok(r.data.includes("'=Draft Co") && r.data.includes('"Teaser, cut 3"'), "csv escapes cells");
 r = await call(`/api/deals/${draft.id}`, { method: "DELETE" }); ok(r.status === 200, "delete draft");
+await call("/api/sample", { method: "POST" });
+const sentSample = (await call("/api/deals")).data.deals.find((d) => d.sample && d.status === "sent");
+r = await call(`/api/deals/${sentSample.id}/send`, { method: "POST" }); ok(r.status === 200, "sample can be sent");
+r = await call("/api/me"); ok(r.data.deals_used === 2, "a sent sample counts as a real deal");
+await call(`/api/deals/${sentSample.id}`, { method: "DELETE" });
 for (let i = 0; i < 2; i++) await call("/api/deals", { body: { brand: { name: `B${i}` }, title: "x", usage_type: "organic", start_date: start, usage_days: 30 } });
 r = await call("/api/deals", { body: { brand: { name: "B3" }, title: "x", usage_type: "organic", start_date: start, usage_days: 30 } }); ok(r.status === 402, "free plan limit");
+await call("/api/sample", { method: "DELETE" }); await call("/api/sample", { method: "POST" });
+r = await call("/api/deals"); const draftSample = r.data.deals.find((d) => d.sample && d.status === "sent");
+r = await call(`/api/deals/${draftSample.id}/send`, { method: "POST" }); ok(r.status === 402, "sending a sample respects the free limit");
+await call("/api/sample", { method: "DELETE" });
 r = await call("/api/deals"); ok(r.data.deals[0].brand.name === "Glow Labs" || r.data.deals.length === 3, "list deals");
 r = await call("/api/auth/magic", { body: { email: "creator@example.com" } }); ok(r.status === 200, "magic link requested");
 if (r.data.dev_link) {

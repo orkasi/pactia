@@ -130,12 +130,16 @@ export function activeDealCount(userId: string): number {
   return (db.prepare(`SELECT COUNT(*) n FROM deals WHERE user_id = ? AND status != 'cancelled' AND sample = 0`).get(userId) as { n: number }).n;
 }
 
-export function createDeal(user: User, raw: unknown) {
-  const input = { ...DEAL_DEFAULTS, ...DealInput.parse(raw) };
-  if (needsDetails(input.pay_method, input.pay_details)) throw new BadRequest("Add how the brand should pay you, for example your bank details.");
+function checkLimit(user: User) {
   if (!isPro(user) && activeDealCount(user.id) >= config.freeDealLimit) {
     throw new LimitError(`The free plan covers ${config.freeDealLimit} deals. Upgrade to Pro for unlimited deals.`);
   }
+}
+
+export function createDeal(user: User, raw: unknown) {
+  const input = { ...DEAL_DEFAULTS, ...DealInput.parse(raw) };
+  if (needsDetails(input.pay_method, input.pay_details)) throw new BadRequest("Add how the brand should pay you, for example your bank details.");
+  checkLimit(user);
   let brandId = input.brand_id;
   if (!brandId) {
     if (!input.brand) throw new BadRequest("brand_id or brand is required");
@@ -244,8 +248,9 @@ export function sendDeal(user: User, dealId: string) {
   const d = getDealRow(user, dealId);
   if (d.status === "signed") throw new BadRequest("This deal is already signed.");
   if (d.status === "cancelled") throw new BadRequest("This deal is cancelled.");
+  if (d.sample) checkLimit(user);
   const t = token();
-  db.prepare(`UPDATE deals SET status = 'sent', sign_token_hash = ?, sent_at = ?, opened_at = NULL, updated_at = ? WHERE id = ?`).run(sha256(t), now(), now(), d.id);
+  db.prepare(`UPDATE deals SET status = 'sent', sample = 0, sign_token_hash = ?, sent_at = ?, opened_at = NULL, updated_at = ? WHERE id = ?`).run(sha256(t), now(), now(), d.id);
   logEvent("deal.sent", { dealId: d.id, userId: user.id });
   return { sign_url: `${config.appUrl}/s/${t}` };
 }
