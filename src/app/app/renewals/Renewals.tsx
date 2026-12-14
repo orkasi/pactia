@@ -43,7 +43,7 @@ export default function Renewals() {
             <section aria-labelledby="waiting-h" className="grid">
               <h2 id="waiting-h">Waiting on the brand</h2>
               <div style={{ overflowX: "auto" }}>
-                <table className="t">
+                <table className="t sm-hide-24">
                   <thead><tr><th scope="col" style={{ width: "36%" }}>Video</th><th scope="col">Extra time</th><th scope="col">Price</th><th scope="col">Sent</th><th scope="col"><span className="sr-only">Link</span></th></tr></thead>
                   <tbody>
                     {waiting.map(({ d, i, r }) => { const mail = r.renewal_url && brandMail("renewal", d, r.renewal_url, { days: r.extra_days, price: money(r.price_cents, r.currency) }); return (
@@ -64,7 +64,7 @@ export default function Renewals() {
             <section aria-labelledby="done-h" className="grid">
               <h2 id="done-h">Finished</h2>
               <div style={{ overflowX: "auto" }}>
-                <table className="t">
+                <table className="t sm-hide-24">
                   <thead><tr><th scope="col" style={{ width: "36%" }}>Video</th><th scope="col">Extra time</th><th scope="col">Price</th><th scope="col">Sent</th><th scope="col">Result</th></tr></thead>
                   <tbody>
                     {done.map(({ d, i, r }) => (

@@ -159,7 +159,7 @@ export default function Dashboard() {
             <input type="search" className="search" placeholder="Search brands or videos" aria-label="Search deals" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <div style={{ overflowX: "auto" }}>
-            <table className="t">
+            <table className="t sm-hide-24">
               <thead><tr><th scope="col" style={{ width: "36%" }}>Video</th><th scope="col">Rights</th><th scope="col">Ends</th><th scope="col">Fee</th><th scope="col">Status</th></tr></thead>
               <tbody>
                 {shown.map((d, i) => {

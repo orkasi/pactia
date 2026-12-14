@@ -25,7 +25,7 @@ export default function Brands() {
         <div className="card empty"><b>No brands yet.</b><span className="muted">Brands show up here when you add a deal.</span><div><Link className="btn" href="/app/deals/new">Add a deal</Link></div></div>
       ) : (
         <div style={{ overflowX: "auto" }}>
-          <table className="t">
+          <table className="t sm-hide-24">
             <thead><tr><th scope="col" style={{ width: "34%" }}>Brand</th><th scope="col">Deals</th><th scope="col">Running</th><th scope="col">Latest end</th><th scope="col">Paid you</th></tr></thead>
             <tbody>
               {rows.map((b, i) => {

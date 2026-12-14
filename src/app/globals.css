@@ -127,13 +127,18 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
   .nav{padding:8px 12px;white-space:nowrap}
   .plan-card{margin:0;padding:0;background:none;color:var(--ink);flex-direction:row;align-items:center;gap:8px}
   .plan-card>span{display:none}
-  .plan-card{order:2}.side-foot{order:1;margin:0;padding:0 6px;flex-direction:row;gap:14px}
+  .plan-card{order:2}.side-nav .side-foot{order:1;margin:0;padding:0 6px;flex-direction:row;gap:14px}
   .plan-card a{padding:8px 14px;background:var(--ink);color:var(--on-ink);font-size:13px}
   .panel{border-radius:24px 24px 0 0;padding:24px 18px 48px;gap:22px}
   h1{font-size:32px}
   .soon{max-width:none}
   .search{width:100%}
   .form{grid-template-columns:1fr}
+}
+@media (max-width:600px){
+  .t{min-width:0}
+  .t th,.t td{padding:10px 12px}
+  .sm-hide-24 :is(th,td):is(:nth-child(2),:nth-child(4)),.sm-hide-2 :is(th,td):nth-child(2),.sm-hide-23 :is(th,td):is(:nth-child(2),:nth-child(3)){display:none}
 }
 @media print{.side-nav,.no-print{display:none!important}.shell,.panel{padding:0;background:none;box-shadow:none}}
 .row-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}

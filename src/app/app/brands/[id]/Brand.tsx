@@ -69,7 +69,7 @@ export default function Brand({ id }: { id: string }) {
         <h2>Deals</h2>
         {deals.length === 0 ? <p className="muted" style={{ margin: 0 }}>No deals with {b.name} yet.</p> : (
           <div style={{ overflowX: "auto" }}>
-            <table className="t">
+            <table className="t sm-hide-2">
               <thead><tr><th scope="col" style={{ width: "40%" }}>Video</th><th scope="col">Rights</th><th scope="col">Ends</th><th scope="col">Status</th></tr></thead>
               <tbody>
                 {deals.map((d, i) => {

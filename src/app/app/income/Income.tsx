@@ -30,7 +30,7 @@ export default function Income() {
         <div className="card empty"><b>Nothing here yet.</b><span className="muted">Fees and renewals show up here once they're paid.</span></div>
       ) : (
         <div style={{ overflowX: "auto" }}>
-          <table className="t">
+          <table className="t sm-hide-23">
             <thead><tr><th scope="col">Month</th><th scope="col">Deals</th><th scope="col">Renewals</th><th scope="col">Total</th><th scope="col" style={{ width: "28%" }}><span className="sr-only">Share</span></th></tr></thead>
             <tbody>
               {rows.map((e) => (
