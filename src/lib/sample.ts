@@ -8,7 +8,7 @@ const day = (offset: number) => new Date(Date.now() + offset * DAY).toISOString(
 const stamp = (offset: number, hour = 11) => `${day(offset)} ${String(hour).padStart(2, "0")}:00:00`;
 
 type Sample = {
-  brand: string; title: string; usage: string; platforms: string[]; start: number; days: number; fee: number; renewal: number;
+  brand: string; title: string; cover: string; usage: string; platforms: string[]; start: number; days: number; fee: number; renewal: number;
   status: "signed" | "sent"; signer?: string; opened?: number;
   link?: { kind: string; url: string; state: string };
   renewals?: { created: number; extra: number; price: number; status: "open" | "paid"; paid?: number }[];
@@ -18,17 +18,17 @@ type Sample = {
 const BANK = "Bank transfer to the account on my invoice.";
 
 const SAMPLES: Sample[] = [
-  { brand: "Glow Labs", title: "Morning routine video", usage: "paid_ads", platforms: ["instagram"], start: -24, days: 30, fee: 50000, renewal: 15000, status: "signed", signer: "Maya Chen",
+  { brand: "Glow Labs", title: "Morning routine video", cover: "serum.webp?v=2", usage: "paid_ads", platforms: ["instagram"], start: -24, days: 30, fee: 50000, renewal: 15000, status: "signed", signer: "Maya Chen",
     pay: { method: "transfer", within: 14, details: BANK, paid: -15 } },
-  { brand: "Nomad Coffee", title: "Cold brew unboxing", usage: "whitelisting", platforms: ["instagram", "tiktok"], start: -34, days: 30, fee: 80000, renewal: 24000, status: "signed", signer: "Leo Park",
+  { brand: "Nomad Coffee", title: "Iced latte at home", cover: "latte.webp", usage: "whitelisting", platforms: ["instagram", "tiktok"], start: -34, days: 30, fee: 80000, renewal: 24000, status: "signed", signer: "Leo Park",
     link: { kind: "brand_post", url: "https://www.instagram.com/p/sample-nomad", state: "live" }, pay: { method: "card", within: 0, paid: -35 } },
-  { brand: "Field Skincare", title: "Night cream review", usage: "paid_ads", platforms: ["tiktok"], start: 5, days: 30, fee: 45000, renewal: 12000, status: "sent", opened: -1,
+  { brand: "Field Beauty", title: "Lip tint try-on", cover: "lipstick.webp", usage: "paid_ads", platforms: ["tiktok"], start: 5, days: 30, fee: 45000, renewal: 12000, status: "sent", opened: -1,
     pay: { method: "transfer", within: 30, details: BANK } },
-  { brand: "Kite Audio", title: "Headphones try-on", usage: "organic", platforms: ["youtube"], start: -50, days: 60, fee: 90000, renewal: 30000, status: "signed", signer: "Sam Ortiz",
+  { brand: "Kite Audio", title: "Headphones try-on", cover: "headphones.webp", usage: "organic", platforms: ["youtube"], start: -50, days: 60, fee: 90000, renewal: 30000, status: "signed", signer: "Sam Ortiz",
     renewals: [{ created: -15, extra: 60, price: 30000, status: "paid", paid: -12 }], pay: { method: "card", within: 7, paid: -50 } },
-  { brand: "Lumen Tea", title: "Matcha morning", usage: "spark", platforms: ["tiktok"], start: -20, days: 90, fee: 35000, renewal: 10000, status: "signed", signer: "Ines Rocha",
+  { brand: "Lumen Candles", title: "Evening wind-down", cover: "candle.webp", usage: "spark", platforms: ["tiktok"], start: -20, days: 90, fee: 35000, renewal: 10000, status: "signed", signer: "Ines Rocha",
     pay: { method: "transfer", within: 14, details: BANK } },
-  { brand: "Pine Studio", title: "Desk setup reel", usage: "paid_ads", platforms: ["instagram"], start: -55, days: 30, fee: 60000, renewal: 20000, status: "signed", signer: "Noor Ali",
+  { brand: "Pine Studio", title: "Plant care routine", cover: "plant.webp", usage: "paid_ads", platforms: ["instagram"], start: -55, days: 30, fee: 60000, renewal: 20000, status: "signed", signer: "Noor Ali",
     renewals: [{ created: -24, extra: 30, price: 20000, status: "open" }], pay: { method: "other", within: 30, details: "PayPal to the email on my invoice.", paid: -40 } },
 ];
 
@@ -49,10 +49,10 @@ export function addSampleDeals(user: User) {
       const sent = stamp(s.start - 4);
       db.prepare(
         `INSERT INTO deals (id, user_id, brand_id, title, usage_type, platforms, start_date, usage_days, fee_cents, renewal_cents, status, sign_token_hash, sent_at, opened_at,
-           pay_method, pay_details, pay_within_days, sample, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)`
+           pay_method, pay_details, pay_within_days, sample, cover, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)`
       ).run(dealId, user.id, brandId, s.title, s.usage, JSON.stringify(s.platforms), day(s.start), s.days, s.fee, s.renewal, s.status, sha256(token()), sent,
-        s.status === "sent" && s.opened != null ? stamp(s.opened, 16) : stamp(s.start - 3, 9), s.pay.method, s.pay.details ?? null, s.pay.within, created, created);
+        s.status === "sent" && s.opened != null ? stamp(s.opened, 16) : stamp(s.start - 3, 9), s.pay.method, s.pay.details ?? null, s.pay.within, `/img/${s.cover}`, created, created);
       event.run(dealId, user.id, "deal.created", null, created);
       event.run(dealId, user.id, "deal.sent", null, sent);
       event.run(dealId, null, "deal.opened", null, s.status === "sent" && s.opened != null ? stamp(s.opened, 16) : stamp(s.start - 3, 9));
@@ -92,11 +92,15 @@ export function addSampleDeals(user: User) {
 }
 
 export function removeSampleDeals(user: User) {
+  dropSampleDeals(user.id);
+  return { removed: true };
+}
+
+export function dropSampleDeals(userId: string) {
   db.transaction(() => {
-    const brands = db.prepare(`SELECT DISTINCT brand_id FROM deals WHERE user_id = ? AND sample = 1`).all(user.id) as { brand_id: string }[];
-    db.prepare(`DELETE FROM deals WHERE user_id = ? AND sample = 1`).run(user.id);
+    const brands = db.prepare(`SELECT DISTINCT brand_id FROM deals WHERE user_id = ? AND sample = 1`).all(userId) as { brand_id: string }[];
+    db.prepare(`DELETE FROM deals WHERE user_id = ? AND sample = 1`).run(userId);
     const drop = db.prepare(`DELETE FROM brands WHERE id = ? AND NOT EXISTS (SELECT 1 FROM deals WHERE brand_id = ?)`);
     for (const b of brands) drop.run(b.brand_id, b.brand_id);
   })();
-  return { removed: true };
 }

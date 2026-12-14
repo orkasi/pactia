@@ -55,8 +55,10 @@ function SoonCard({ d, i, kind }: { d: Deal; i: number; kind: Need }) {
   return (
     <article className="soon">
       <div className="soon-stage" aria-hidden="true" style={{ background: s.bg }}>
-        <div className="soon-phone" style={{ animationDuration: `${5 + i}s` }}>
-          <svg viewBox="0 0 60 80" className="soon-prod" style={{ animationDuration: `${3 + i * 0.6}s` }}><path d={s.d} fill={s.ink} /></svg>
+        <div className={d.cover ? "soon-phone vid-thumb" : "soon-phone"} style={{ animationDuration: `${5 + i}s` }}>
+          {d.cover
+            ? <><img src={d.cover} alt="" /><i className="play" /></>
+            : <svg viewBox="0 0 60 80" className="soon-prod" style={{ animationDuration: `${3 + i * 0.6}s` }}><path d={s.d} fill={s.ink} /></svg>}
           <div className="soon-bar"><div /></div>
         </div>
         {kind === "ending" && (

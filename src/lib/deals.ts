@@ -54,7 +54,7 @@ export type DealRow = {
   start_date: string; usage_days: number; fee_cents: number; renewal_cents: number | null; currency: string;
   remind_days: number; notes: string | null; status: string; sent_at: string | null; signed_at: string | null;
   signer_name: string | null; signer_email: string | null; signed_hash: string | null; reminded_at: string | null; opened_at: string | null; signed_snapshot?: string | null;
-  created_at: string; updated_at: string; brand_name?: string; sample?: number;
+  created_at: string; updated_at: string; brand_name?: string; sample?: number; cover?: string | null;
   pay_method: string | null; pay_details: string | null; pay_within_days: number | null; pay_token: string | null;
   fee_paid_at: string | null; fee_paid_via: string | null; fee_checkout_session_id: string | null;
 };
@@ -180,7 +180,7 @@ function serializeDeal(d: DealRow) {
     start_date: d.start_date, usage_days: d.usage_days, fee_cents: d.fee_cents, renewal_cents: d.renewal_cents,
     currency: d.currency, remind_days: d.remind_days, notes: d.notes, status: d.status,
     sent_at: d.sent_at, opened_at: d.opened_at, signed_at: d.signed_at, signer_name: d.signer_name, signed_hash: d.signed_hash,
-    created_at: d.created_at, updated_at: d.updated_at, sample: !!d.sample,
+    created_at: d.created_at, updated_at: d.updated_at, sample: !!d.sample, cover: d.cover ?? null,
     ...feeState(d),
     ...timeline,
     brand, brand_pages: brandPageLinks(brand), renewals,

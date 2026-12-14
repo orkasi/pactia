@@ -3,6 +3,7 @@ import { db, now } from "./db";
 import { id, sha256, token } from "./ids";
 import { config } from "./config";
 import { sendMail } from "./mail";
+import { dropSampleDeals } from "./sample";
 import { currentUser, switchSessionUser, type User } from "./session";
 
 const MagicInput = z.object({ email: z.email().max(200).toLowerCase() });
@@ -33,6 +34,7 @@ export async function verifyMagicLink(t: string): Promise<boolean> {
 }
 
 export async function signInWithEmail(email: string, anonUserId: string | null, name?: string | null) {
+  if (anonUserId) dropSampleDeals(anonUserId);
   const existing = db.prepare(`SELECT id FROM users WHERE email = ?`).get(email) as { id: string } | undefined;
   let userId: string;
   if (existing) {

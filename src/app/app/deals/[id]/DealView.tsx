@@ -123,7 +123,9 @@ export default function DealView({ id }: { id: string }) {
         </div>
       )}
 
-      <div className="card grid">
+      <div className={d.cover ? "card deal-top" : "card grid"}>
+        {d.cover && <div className="vid" aria-hidden="true"><img src={d.cover} alt="" /><i className="play" /><div className="soon-bar"><div /></div></div>}
+        <div className={d.cover ? "grid" : undefined} style={d.cover ? { flex: 1, minWidth: 0 } : { display: "contents" }}>
         <div className="facts">
           <div><div>Starts</div><b>{fullDate(d.start_date)}</b></div>
           <div><div>Ends</div><b>{fullDate(d.end_date)}</b>{d.extra_days > 0 && <span className="muted"> (+{d.extra_days} days)</span>}</div>
@@ -131,6 +133,7 @@ export default function DealView({ id }: { id: string }) {
           <div><div>Platforms</div><b>{platformList(d.platforms)}</b></div>
         </div>
         <Timeline d={d} />
+        </div>
       </div>
 
       <div className="card grid">

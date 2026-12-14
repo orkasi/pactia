@@ -38,6 +38,11 @@ ok(me.email === "login.test@example.com", "signed in as the email, lower case");
 ok((await a("/api/deals")).d.deals.length === 1, "deal made before signing in is kept");
 ok((await a(local(link))).loc.includes("link=expired"), "email link works once");
 
+const c = client(); await c("/api/me"); await addDeal(c, "Nomad Coffee"); await c("/api/sample", { method: "POST" });
+await c(local((await c("/api/auth/magic", { body: { email: "fresh@example.com" } })).d.dev_link));
+const cd = (await c("/api/deals")).d.deals;
+ok(cd.length === 1 && !cd[0].sample, "signing in keeps real deals and leaves sample deals behind");
+
 const b = client(); await b("/api/me"); await addDeal(b, "Kite Audio");
 const link2 = (await b("/api/auth/magic", { body: { email: "login.test@example.com" } })).d.dev_link;
 await b(local(link2));

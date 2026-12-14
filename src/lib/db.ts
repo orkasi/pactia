@@ -140,6 +140,9 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE users ADD COLUMN tz TEXT;
   `,
+  `
+  ALTER TABLE deals ADD COLUMN cover TEXT;
+  `,
 ];
 
 function open(): Database.Database {
