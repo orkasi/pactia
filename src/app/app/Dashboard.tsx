@@ -60,7 +60,7 @@ function SoonCard({ d, i, kind }: { d: any; i: number; kind: Need }) {
         </div>
         {kind === "ending" && (
           <span className="soon-ring">
-            <svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#fbfaf6" /><circle cx="32" cy="32" r="26" fill="none" stroke="#ebe6dc" strokeWidth="5" /><circle cx="32" cy="32" r="26" fill="none" stroke="#7b5cff" strokeWidth="5" strokeLinecap="round" strokeDasharray="163" style={{ strokeDashoffset: off, ["--to" as string]: off } as React.CSSProperties} /></svg>
+            <svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" style={{ fill: "var(--panel)" }} /><circle cx="32" cy="32" r="26" fill="none" style={{ stroke: "var(--line)" }} strokeWidth="5" /><circle cx="32" cy="32" r="26" fill="none" stroke="#7b5cff" strokeWidth="5" strokeLinecap="round" strokeDasharray="163" style={{ strokeDashoffset: off, ["--to" as string]: off } as React.CSSProperties} /></svg>
             <span>{Math.max(0, d.days_left)}<small>d</small></span>
           </span>
         )}

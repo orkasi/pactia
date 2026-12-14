@@ -15,6 +15,19 @@ export function Logo() {
   );
 }
 
+function ThemeToggle() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => setDark(document.documentElement.dataset.theme === "dark"), []);
+  const flip = () => {
+    const next = !dark;
+    setDark(next);
+    if (next) document.documentElement.dataset.theme = "dark";
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.theme = next ? "dark" : "light"; } catch {}
+  };
+  return <button type="button" onClick={flip} aria-pressed={dark}>{dark ? "Light mode" : "Dark mode"}</button>;
+}
+
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
@@ -45,6 +58,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {me?.plan === "pro" && <div className="plan-card"><span className="plan-meta">Pro plan</span><span>No limit on deals.</span></div>}
         {me && (
           <div className="side-foot">
+            <ThemeToggle />
             {me.email
               ? <button onClick={async () => { await api("/api/auth/logout", { method: "POST" }); router.push("/login"); }}>Log out</button>
               : <Link href="/login">Log in</Link>}
