@@ -25,7 +25,7 @@ function detectPlatform(url: string): string {
   return "other";
 }
 
-const PRIVATE = /^(0\.|10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|::$|f[cd]|fe80:|::ffff:)/i;
+const PRIVATE = /^(0\.|10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|192\.0\.0\.|198\.1[89]\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|2(2[4-9]|[3-5]\d)\.|::1$|::$|f[cdf]|fe80:|::ffff:|64:ff9b:)/i;
 
 async function isPublicHost(host: string) {
   const h = host.replace(/^\[|\]$/g, "");
