@@ -75,7 +75,7 @@ function SoonCard({ d, i, kind }: { d: Deal; i: number; kind: Need }) {
   );
 }
 
-export default function Dashboard() {
+export default function Dashboard({ expired }: { expired: boolean }) {
   const [me, setMe] = useState<Me | null>(null);
   const [deals, setDeals] = useState<Deal[] | null>(null);
   const [today, setToday] = useState("");
@@ -122,6 +122,8 @@ export default function Dashboard() {
         <div><span className="eyebrow">{today}</span><h1>{title || " "}</h1>{renewable && <div className="muted">{renewable} you can renew this month</div>}</div>
         <Link className="btn" href="/app/deals/new">+ Add deal</Link>
       </div>
+
+      {expired && <div className="note">That sign-in link has expired or was already used. <Link href="/login">Get a new one</Link></div>}
 
       {deals === null && <Skeleton head={false} />}
 

@@ -71,9 +71,13 @@ await call("/api/sample", { method: "DELETE" });
 r = await call("/api/deals"); ok(r.data.deals[0].brand.name === "Glow Labs" || r.data.deals.length === 3, "list deals");
 r = await call("/api/auth/magic", { body: { email: "creator@example.com" } }); ok(r.status === 200, "magic link requested");
 if (r.data.dev_link) {
-  const v = await call(new URL(r.data.dev_link).pathname + new URL(r.data.dev_link).search);
+  const link = new URL(r.data.dev_link);
+  const v = await call(link.pathname + link.search);
   ok(v.status === 307 && String(v.headers.get("location")).includes("signed_in=1"), "magic link signs in");
   r = await call("/api/me"); ok(r.data.email === "creator@example.com" && r.data.deals_used === 3, "anonymous deals kept after sign-in");
+  const reused = await call(link.pathname + link.search, { jar: false });
+  ok(String(reused.headers.get("location")).includes("link=expired"), "used magic link refused");
+  r = await call("/app?link=expired", { jar: false }); ok(String(r.data).includes("has expired or was already used"), "expired link note shown");
 }
 r = await fetch(base + "/api/deals", { method: "POST", headers: { origin: "https://evil.example", cookie, "content-type": "application/json" }, body: "{}" });
 ok(r.status === 403, "cross-site post blocked");
