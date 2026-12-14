@@ -1,8 +1,11 @@
 "use client";
 
 import type { Brand, Deal, Terms } from "@/lib/deals";
+import { brandMessage, type MailKind } from "@/lib/brandmail";
+import { fullDate, money } from "@/lib/format";
 
-export type { Brand, Deal, Terms };
+export type { Brand, Deal, MailKind, Terms };
+export { fullDate, money };
 
 export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
   document.cookie = `tz=${Intl.DateTimeFormat().resolvedOptions().timeZone}; path=/; max-age=31536000; samesite=lax`;
@@ -40,8 +43,6 @@ export function amountError(what: string, c: number | undefined, min = 0) {
   return c > MAX_CENTS ? `${what} can be at most 999,999.99.` : null;
 }
 
-export const money = (cents: number | null | undefined, cur = "usd") =>
-  cents == null ? "" : new Intl.NumberFormat("en-US", { style: "currency", currency: cur.toUpperCase(), maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
 
 export function totals(items: { price_cents: number; currency: string }[]) {
   const by = new Map<string, number>();
@@ -56,7 +57,6 @@ export const STAGES = [
   { bg: "#1d1530", ink: "#e7e2d6", d: "M18 12h24l2 6v50l-2 6H18l-2-6V18z" },
 ];
 
-export const fullDate = (iso: string) => new Date(iso.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 export const shortDate = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 const fromDb = (ts: string) => new Date(ts.replace(" ", "T") + "Z");
@@ -90,16 +90,9 @@ export function payTerms(p: { method: string; within_days: number | null } | nul
   return PAY_LABEL[p.method] + when;
 }
 
-type MailKind = "sign" | "renewal" | "fee";
 export function brandMail(kind: MailKind, d: Deal, url: string | null, extra: { days?: number; price?: string } = {}) {
   const to = d.brand?.contact_email;
   if (!to) return null;
-  const fee = money(d.fee_cents, d.currency);
-  const [subject, lines] = {
-    sign: [`Terms for ${d.title}`, [`Here are the terms for ${d.title}. You can read and sign them here, no account needed:`, url]],
-    renewal: [`More time for ${d.title}`, [`The usage rights for ${d.title} end on ${fullDate(d.end_date)}. If you'd like to keep running it, you can add ${extra.days} more days for ${extra.price} here:`, url]],
-    fee: [`${fee} fee for ${d.title}`, url ? [`A quick reminder about the ${fee} fee for ${d.title}. You can pay it here:`, url] : [`A quick reminder about the ${fee} fee for ${d.title}. The payment details are in the signed terms.`]],
-  }[kind] as [string, (string | null)[]];
-  const body = ["Hi,", lines.filter(Boolean).join("\n"), "Thanks"].join("\n\n");
-  return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const { subject, body } = brandMessage(kind, d, url, extra);
+  return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body + "\n\nThanks")}`;
 }

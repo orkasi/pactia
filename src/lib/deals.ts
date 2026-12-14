@@ -58,7 +58,7 @@ export type DealRow = {
   start_date: string; usage_days: number; fee_cents: number; renewal_cents: number | null; currency: string;
   remind_days: number; notes: string | null; status: string; sent_at: string | null; signed_at: string | null;
   signer_name: string | null; signer_email: string | null; signed_hash: string | null; reminded_at: string | null; opened_at: string | null; signed_snapshot?: string | null;
-  created_at: string; updated_at: string; brand_name?: string; sample?: number; cover?: string | null;
+  created_at: string; updated_at: string; brand_name?: string; sample?: number; cover?: string | null; sign_token_hash?: string | null;
   pay_method: string | null; pay_details: string | null; pay_within_days: number | null; pay_token: string | null;
   fee_paid_at: string | null; fee_paid_via: string | null; fee_checkout_session_id: string | null;
 };

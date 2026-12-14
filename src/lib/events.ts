@@ -4,7 +4,7 @@ type EventType =
   | "deal.created" | "deal.updated" | "deal.sent" | "deal.opened" | "deal.signed" | "deal.cancelled"
   | "link.added" | "link.removed" | "link.live" | "link.down" | "link.after_end"
   | "renewal.created" | "renewal.paid" | "renewal.declined" | "renewal.cancelled"
-  | "renewal.paid_closed" | "fee.paid" | "fee.paid_twice" | "fee.unmarked" | "reminder.sent";
+  | "renewal.paid_closed" | "fee.paid" | "fee.paid_twice" | "fee.unmarked" | "reminder.sent" | "brand.emailed";
 
 export function logEvent(type: EventType, opts: { dealId?: string | null; userId?: string | null; data?: unknown } = {}) {
   db.prepare(`INSERT INTO events (deal_id, user_id, type, data) VALUES (?, ?, ?, ?)`).run(

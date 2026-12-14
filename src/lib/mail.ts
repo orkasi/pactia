@@ -3,7 +3,9 @@ import { config } from "./config";
 
 let transport: Transporter | null = null;
 
-type Mail = { to: string; subject: string; text: string };
+type Mail = { to: string; subject: string; text: string; fromName?: string; replyTo?: string | null };
+
+const fromAddress = /<([^>]+)>/.exec(config.mailFrom)?.[1] ?? config.mailFrom;
 
 export async function sendMail(m: Mail): Promise<{ delivered: boolean }> {
   if (!config.smtpUrl) {
@@ -11,6 +13,7 @@ export async function sendMail(m: Mail): Promise<{ delivered: boolean }> {
     return { delivered: false };
   }
   transport ??= nodemailer.createTransport(config.smtpUrl);
-  await transport.sendMail({ from: config.mailFrom, to: m.to, subject: m.subject, text: m.text });
+  const from = m.fromName ? { name: m.fromName, address: fromAddress } : config.mailFrom;
+  await transport.sendMail({ from, to: m.to, subject: m.subject, text: m.text, replyTo: m.replyTo ?? undefined });
   return { delivered: true };
 }

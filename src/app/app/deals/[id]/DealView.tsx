@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { type Deal, amountError, api, brandMail, errorText, fullDate, localDay, localTime, money, PAY_LABEL, phasePill, platformList, toCents, USAGE_LABEL } from "@/components/client";
+import { type Deal, type MailKind, amountError, api, brandMail, errorText, fullDate, localDay, localTime, money, PAY_LABEL, phasePill, platformList, toCents, USAGE_LABEL } from "@/components/client";
 import Skeleton from "@/components/Skeleton";
 
 function CopyLink({ url }: { url: string }) {
@@ -17,13 +17,49 @@ const LINK_STATE: Record<string, { cls: string; text: string }> = {
   unknown: { cls: "pill", text: "Couldn't check" }, unchecked: { cls: "pill", text: "Not checked yet" },
 };
 
+type Mail = { kind: MailKind; url?: string | null; extra?: { days?: number; price?: string } };
+
+function BrandMail({ d, mail, onSent }: { d: Deal; mail: Mail; onSent: (signUrl?: string) => Promise<void> }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const go = async (fn: () => Promise<string>) => {
+    setBusy(true); setNote(null);
+    try { setNote({ ok: true, text: await fn() }); } catch (e) { setNote({ ok: false, text: errorText(e) }); }
+    setBusy(false);
+  };
+  const send = () => go(async () => {
+    const r = await api<{ sent_to: string; sign_url?: string }>(`/api/deals/${d.id}/email`, { body: mail });
+    await onSent(r.sign_url);
+    return `Sent to ${r.sent_to}. Replies go to you.`;
+  });
+  const save = (e: React.FormEvent) => { e.preventDefault(); go(async () => { await api(`/api/brands/${d.brand.id}`, { method: "PATCH", body: { contact_email: email.trim() } }); await onSent(); return "Saved."; }); };
+  const mailto = mail.url !== null && brandMail(mail.kind, d, mail.url ?? null, mail.extra);
+  return (
+    <div className="grid" style={{ gap: 8 }}>
+      {d.brand.contact_email ? (
+        <div className="row" style={{ gap: 8 }}>
+          <button className="btn sm" disabled={busy} onClick={send}>{busy ? "Sending…" : `Email ${d.brand.name} via Pactia`}</button>
+          {mailto && <a className="btn ghost sm" href={mailto}>Use my own email</a>}
+        </div>
+      ) : (
+        <form className="row" style={{ gap: 8 }} onSubmit={save}>
+          <input type="email" required maxLength={200} placeholder={`${d.brand.name}'s email`} aria-label={`${d.brand.name}'s email`} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <button className="btn ghost sm" disabled={busy}>Save email</button>
+        </form>
+      )}
+      {note && <div className={note.ok ? "muted" : "err"} style={{ fontSize: 14 }}>{note.text}</div>}
+    </div>
+  );
+}
+
 const EVENT_LABEL: Record<string, string> = {
   "deal.created": "Deal added", "deal.updated": "Deal edited", "deal.sent": "Signing link made", "deal.opened": "Opened by the brand",
   "deal.signed": "Signed by the brand", "deal.cancelled": "Deal cancelled", "link.added": "Link added", "link.removed": "Link removed",
   "link.live": "Video live", "link.down": "Video taken down", "link.after_end": "Still up after the end date",
   "renewal.created": "Renewal link made", "renewal.paid": "Renewal paid", "renewal.declined": "Renewal declined",
   "renewal.cancelled": "Renewal replaced", "reminder.sent": "Reminder emailed", "fee.paid": "Fee paid", "fee.unmarked": "Fee marked as not paid",
-  "fee.paid_twice": "Fee paid twice, refund one", "renewal.paid_closed": "Closed renewal paid, refund it",
+  "fee.paid_twice": "Fee paid twice, refund one", "renewal.paid_closed": "Closed renewal paid, refund it", "brand.emailed": "Emailed the brand via Pactia",
 };
 
 function Timeline({ d }: { d: Deal }) {
@@ -45,7 +81,7 @@ function Timeline({ d }: { d: Deal }) {
   );
 }
 
-type Step = { text: string; action?: { label: string; run: () => void }; copy?: string | null; mail?: string | null };
+type Step = { text: string; action?: { label: string; run: () => void }; copy?: string | null; mail?: Mail | null };
 
 export default function DealView({ id }: { id: string }) {
   const [d, setD] = useState<Deal | null>(null);
@@ -96,16 +132,16 @@ export default function DealView({ id }: { id: string }) {
     text: late && d.fee_due_date ? `${d.brand.name} hasn't paid the ${fee} fee. It was due on ${fullDate(d.fee_due_date)}.` : `Waiting for ${d.brand.name} to pay the ${fee} fee${d.fee_due_date ? ` by ${fullDate(d.fee_due_date)}` : ""}.`,
     action: d.pay_method === "card" ? undefined : { label: "Mark as paid", run: () => markPaid(true) },
     copy: d.pay_url,
-    mail: late ? brandMail("fee", d, d.pay_url) : null,
+    mail: late ? { kind: "fee", url: d.pay_url ?? undefined } : null,
   });
 
   const asReal = d.sample && !signUrl ? " This is a sample deal. A signing link makes it one of your real deals." : "";
   const step: Step | null =
     d.status === "cancelled" ? null
-    : d.status === "draft" ? { text: `Send ${d.brand.name} the terms. They sign with their name, no account needed.${asReal}`, action: signUrl ? undefined : { label: "Get signing link", run: sendLink }, copy: signUrl, mail: signUrl && brandMail("sign", d, signUrl) }
-    : d.status === "sent" ? { text: (d.opened_at ? `${d.brand.name} opened the terms on ${fullDate(localDay(d.opened_at))} and hasn't signed yet.` : `Sent. ${d.brand.name} hasn't opened the terms yet.`) + asReal, action: signUrl ? undefined : { label: "Make a new signing link", run: sendLink }, copy: signUrl, mail: signUrl && brandMail("sign", d, signUrl) }
+    : d.status === "draft" ? { text: `Send ${d.brand.name} the terms. They sign with their name, no account needed.${asReal}`, action: signUrl ? undefined : { label: "Get signing link", run: sendLink }, copy: signUrl, mail: { kind: "sign", url: signUrl } }
+    : d.status === "sent" ? { text: (d.opened_at ? `${d.brand.name} opened the terms on ${fullDate(localDay(d.opened_at))} and hasn't signed yet.` : `Sent. ${d.brand.name} hasn't opened the terms yet.`) + asReal, action: signUrl ? undefined : { label: "Make a new signing link", run: sendLink }, copy: signUrl, mail: { kind: "sign", url: signUrl } }
     : owed && d.fee_late ? feeStep(true)
-    : openRenewal ? { text: `${d.brand.name} has an offer for ${openRenewal.extra_days} more days at ${money(openRenewal.price_cents, openRenewal.currency)}. Send them the link.`, copy: openRenewal.renewal_url, mail: brandMail("renewal", d, openRenewal.renewal_url, { days: openRenewal.extra_days, price: money(openRenewal.price_cents, openRenewal.currency) }) }
+    : openRenewal ? { text: `${d.brand.name} has an offer for ${openRenewal.extra_days} more days at ${money(openRenewal.price_cents, openRenewal.currency)}. Send them the link.`, copy: openRenewal.renewal_url, mail: { kind: "renewal", url: openRenewal.renewal_url, extra: { days: openRenewal.extra_days, price: money(openRenewal.price_cents, openRenewal.currency) } } }
     : d.phase === "ending" || d.phase === "ended" ? {
         text: d.phase === "ending" ? `Rights end on ${fullDate(d.end_date)}.` : stillUp ? `Rights ended on ${fullDate(d.end_date)} and the brand's post is still up.` : `Rights ended on ${fullDate(d.end_date)}.`,
         action: cents ? { label: `Send ${price} renewal`, run: () => renew("30", String(cents / 100)) } : { label: "Make a renewal offer", run: () => jump("renewal") } }
@@ -126,7 +162,7 @@ export default function DealView({ id }: { id: string }) {
           <p>{step.text}</p>
           {step.action && <button className="btn acc" disabled={!!busy} onClick={step.action.run}>{step.action.label}</button>}
           {step.copy && <CopyLink url={step.copy} />}
-          {step.mail && <div><a className="btn ghost sm" href={step.mail}>Email {d.brand.name}</a></div>}
+          {step.mail && <BrandMail d={d} mail={step.mail} onSent={async (u) => { if (u) setSignUrl(u); await load(); }} />}
         </div>
       )}
 

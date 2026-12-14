@@ -29,6 +29,7 @@ ok((await msg({ usage_days: 99999 })) === "Usage can last at most 3650 days (10 
 ok((await msg({ start_date: "1900-01-01" })) === "Pick a date between 2000 and 2100.", "absurd start date refused");
 ok((await msg({ renewal_cents: 0 })) === "The renewal price must be at least 1, or leave it empty.", "zero renewal price refused");
 ok(/at most 30 days/.test(await msg({ remind_days: 60 })), "reminder longer than the deal refused");
+r = await call(`/api/deals/${deal.id}/email`, { body: { kind: "sign" } }); ok(r.status === 400 && /Sign in/.test(r.data.error), "guests can't email brands from Pactia");
 r = await call(`/api/deals/${deal.id}/send`, { method: "POST" }); ok(r.status === 200 && r.data.sign_url.includes("/s/"), "signing link");
 const signTok = r.data.sign_url.split("/s/")[1];
 r = await call(`/api/public/sign/${signTok}`, { jar: false }); ok(r.status === 200 && r.data.terms.brand === "Glow Labs", "brand opens terms without a session");
@@ -83,6 +84,22 @@ if (r.data.dev_link) {
   r = await call("/api/me"); ok(r.data.email === "creator@example.com" && r.data.deals_used === 3, "anonymous deals kept after sign-in");
   const reused = await call(link.pathname + link.search, { jar: false });
   ok(String(reused.headers.get("location")).includes("link=expired"), "used magic link refused");
+  const mail = (id, body) => call(`/api/deals/${id}/email`, { body });
+  r = await mail(deal.id, { kind: "fee" }); ok(r.status === 400 && /email first/.test(r.data.error), "brand email asked for before sending");
+  r = await call(`/api/brands/${deal.brand.id}`, { method: "PATCH", body: { contact_email: "brand@example.com" } }); ok(r.data.contact_email === "brand@example.com", "brand email saved");
+  r = await mail(deal.id, { kind: "renewal" }); ok(r.status === 400 && /no open renewal/.test(r.data.error), "no renewal to email");
+  r = await mail(deal.id, { kind: "sign" }); ok(r.status === 400, "signed terms can't be emailed again");
+  r = await mail(deal.id, { kind: "fee" }); ok(r.status === 200 && r.data.sent_to === "brand@example.com", "fee reminder emailed via Pactia");
+  r = await mail(deal.id, { kind: "fee" }); ok(r.status === 400 && /few minutes ago/.test(r.data.error), "same email can't be sent twice in a row");
+  await call(`/api/deals/${deal.id}/renewals`, { body: { extra_days: 15, price_cents: 9000 } });
+  r = await mail(deal.id, { kind: "renewal" }); ok(r.status === 200, "renewal offer emailed via Pactia");
+  r = await call(`/api/deals/${deal.id}/events`); ok(r.data.events.filter((e) => e.type === "brand.emailed").length === 2, "emails show on the deal's history");
+  const drafts = (await call("/api/deals")).data.deals.filter((d) => d.status === "draft");
+  for (const d of drafts) await call(`/api/brands/${d.brand.id}`, { method: "PATCH", body: { contact_email: "b@example.com" } });
+  r = await mail(drafts[0].id, { kind: "sign" }); ok(r.status === 200 && r.data.sign_url.includes("/s/"), "terms emailed with a new signing link");
+  const own = (await call(`/api/deals/${drafts[1].id}/send`, { method: "POST" })).data.sign_url;
+  r = await mail(drafts[1].id, { kind: "sign", url: own }); ok(r.data.sign_url === own, "emailing keeps the signing link already shared");
+  r = await mail(drafts[1].id, { kind: "sign", url: own.replace(/.$/, "x") }); ok(r.status === 400, "emailing again too soon is refused");
   r = await call("/app?link=expired", { jar: false }); ok(String(r.data).includes("has expired or was already used"), "expired link note shown");
 }
 r = await fetch(base + "/api/deals", { method: "POST", headers: { origin: "https://evil.example", cookie, "content-type": "application/json" }, body: "{}" });
