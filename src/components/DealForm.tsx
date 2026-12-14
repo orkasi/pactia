@@ -6,17 +6,18 @@ import { api, CURRENCIES, PLATFORM_LABEL, toCents, today } from "@/components/cl
 
 const PLATFORMS = Object.keys(PLATFORM_LABEL);
 const cents = (c: number | null | undefined) => (c == null ? "" : String(c / 100));
+const fields = (deal?: any) => ({
+  brand_id: deal?.brand.id ?? "", brand_name: "", instagram: "", tiktok: "", contact_email: "",
+  title: deal?.title ?? "", usage_type: deal?.usage_type ?? "paid_ads", platforms: (deal?.platforms ?? ["instagram"]) as string[],
+  start_date: deal?.start_date ?? new Date().toISOString().slice(0, 10), usage_days: String(deal?.usage_days ?? 30),
+  fee: cents(deal?.fee_cents || null), renewal: cents(deal?.renewal_cents), currency: deal?.currency ?? "usd", remind_days: String(deal?.remind_days ?? 7),
+  pay_method: deal?.pay_method ?? "card", pay_details: deal?.pay_details ?? "", pay_within_days: String(deal?.pay_within_days ?? 30), notes: deal?.notes ?? "",
+});
 
 export default function DealForm({ deal }: { deal?: any }) {
   const router = useRouter();
   const [brands, setBrands] = useState<{ id: string; name: string }[]>([]);
-  const [f, setF] = useState(() => ({
-    brand_id: deal?.brand.id ?? "", brand_name: "", instagram: "", tiktok: "", contact_email: "",
-    title: deal?.title ?? "", usage_type: deal?.usage_type ?? "paid_ads", platforms: (deal?.platforms ?? ["instagram"]) as string[],
-    start_date: deal?.start_date ?? new Date().toISOString().slice(0, 10), usage_days: String(deal?.usage_days ?? 30),
-    fee: cents(deal?.fee_cents || null), renewal: cents(deal?.renewal_cents), currency: deal?.currency ?? "usd", remind_days: String(deal?.remind_days ?? 7),
-    pay_method: deal?.pay_method ?? "card", pay_details: deal?.pay_details ?? "", pay_within_days: String(deal?.pay_within_days ?? 30), notes: deal?.notes ?? "",
-  }));
+  const [f, setF] = useState(() => fields(deal));
   const [err, setErr] = useState<string | null>(null);
   const [limit, setLimit] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -24,7 +25,12 @@ export default function DealForm({ deal }: { deal?: any }) {
 
   const set = (k: string, v: any) => setF((x) => ({ ...x, [k]: v }));
   useEffect(() => {
-    if (!deal) { set("start_date", today()); const pre = new URLSearchParams(location.search).get("brand"); if (pre) set("brand_id", pre); }
+    if (!deal) {
+      const q = new URLSearchParams(location.search), from = q.get("from"), pre = q.get("brand");
+      set("start_date", today());
+      if (pre) set("brand_id", pre);
+      if (from) api(`/api/deals/${from}`).then((src) => setF({ ...fields(src), start_date: today() })).catch(() => {});
+    }
     api<{ brands: any[] }>("/api/brands").then((r) => setBrands(r.brands));
   }, [deal]);
 

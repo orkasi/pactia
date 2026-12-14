@@ -27,6 +27,7 @@ export default function Brand({ id }: { id: string }) {
     const [br, d] = await Promise.all([api("/api/brands"), api("/api/deals")]);
     const brand = br.brands.find((x: any) => x.id === id);
     setB(brand ?? false);
+    if (brand) document.title = `${brand.name} · Pactia`;
     if (brand) setF(Object.fromEntries(FIELDS.map(({ k }) => [k, brand[k] ? (k === "instagram" || k === "tiktok" ? "@" + brand[k] : brand[k]) : ""])));
     setDeals(d.deals.filter((x: any) => x.brand.id === id));
   }, [id]);

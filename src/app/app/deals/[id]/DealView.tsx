@@ -65,6 +65,7 @@ export default function DealView({ id }: { id: string }) {
     } catch (e: any) { setErr(e.message); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (d) document.title = `${d.brand.name}: ${d.title} · Pactia`; }, [d]);
 
   async function run(key: string, fn: () => Promise<any>) {
     setBusy(key); setErr(null);
@@ -121,11 +122,11 @@ export default function DealView({ id }: { id: string }) {
       )}
 
       <div className="card grid">
-        <div className="row" style={{ gap: 28 }}>
-          <div><div className="muted" style={{ fontSize: 13 }}>Starts</div><b>{fullDate(d.start_date)}</b></div>
-          <div><div className="muted" style={{ fontSize: 13 }}>Ends</div><b>{fullDate(d.end_date)}</b>{d.extra_days > 0 && <span className="muted"> (+{d.extra_days} days renewed)</span>}</div>
-          <div><div className="muted" style={{ fontSize: 13 }}>Fee</div><b>{money(d.fee_cents, d.currency) || "None"}</b></div>
-          <div><div className="muted" style={{ fontSize: 13 }}>Platforms</div><b>{platformList(d.platforms)}</b></div>
+        <div className="facts">
+          <div><div>Starts</div><b>{fullDate(d.start_date)}</b></div>
+          <div><div>Ends</div><b>{fullDate(d.end_date)}</b>{d.extra_days > 0 && <span className="muted"> (+{d.extra_days} days)</span>}</div>
+          <div><div>Fee</div><b>{money(d.fee_cents, d.currency) || "None"}</b></div>
+          <div><div>Platforms</div><b>{platformList(d.platforms)}</b></div>
         </div>
         <Timeline d={d} />
       </div>
@@ -204,7 +205,10 @@ export default function DealView({ id }: { id: string }) {
         {events.map((e, i) => <div key={i} className="row" style={{ fontSize: 14 }}><span className="muted" style={{ width: 130 }}>{localTime(e.created_at)}</span>{EVENT_LABEL[e.type] || e.type}</div>)}
       </div>
 
-      {d.status !== "cancelled" && <div><button className="btn ghost" onClick={() => confirm("Cancel this deal?") && run("cancel", () => api(`/api/deals/${id}`, { method: "PATCH", body: { status: "cancelled" } }))}>Cancel deal</button></div>}
+      <div className="row">
+        <Link className="btn ghost" href={`/app/deals/new?from=${id}`}>Duplicate deal</Link>
+        {d.status !== "cancelled" && <button className="btn ghost" onClick={() => confirm("Cancel this deal?") && run("cancel", () => api(`/api/deals/${id}`, { method: "PATCH", body: { status: "cancelled" } }))}>Cancel deal</button>}
+      </div>
 
       {pages && (
         <aside className="side">

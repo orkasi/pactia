@@ -4,6 +4,15 @@ import { api, money, totals } from "@/components/client";
 import { byMonth, unpaid } from "@/components/income";
 import Skeleton from "@/components/Skeleton";
 
+function last12(rows: { month: string; currency: string; fee: number; renewal: number }[]) {
+  const by = new Map<string, number>();
+  for (const e of rows) by.set(e.currency, (by.get(e.currency) || 0) + e.fee + e.renewal);
+  const cur = [...by].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "usd";
+  const now = new Date();
+  const months = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11 + i, 1)).toISOString().slice(0, 7));
+  return { cur, months: months.map((m) => rows.find((e) => e.month === m && e.currency === cur) || { month: m, currency: cur, fee: 0, renewal: 0 }) };
+}
+
 const monthName = (m: string) => new Date(m + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 export default function Income() {
@@ -26,6 +35,7 @@ export default function Income() {
         <div className="stat"><span>From renewals</span><b>{sum("renewal") || money(0)}</b></div>
         <div className="stat"><span>Waiting to be paid</span><b>{totals(unpaid(deals).map((d) => ({ price_cents: d.fee_cents, currency: d.currency }))) || money(0)}</b></div>
       </section>
+      {rows.length > 0 && <Chart rows={rows} />}
       {rows.length === 0 ? (
         <div className="card empty"><b>Nothing here yet.</b><span className="muted">Fees and renewals show up here once they're paid.</span></div>
       ) : (
@@ -47,5 +57,25 @@ export default function Income() {
         </div>
       )}
     </>
+  );
+}
+
+function Chart({ rows }: { rows: ReturnType<typeof byMonth> }) {
+  const { cur, months } = last12(rows);
+  const peak = Math.max(1, ...months.map((e) => e.fee + e.renewal));
+  return (
+    <figure className="card chart" aria-label={`Income per month in ${cur.toUpperCase()}, last 12 months`}>
+      <div className="chart-bars">
+        {months.map((e) => (
+          <div key={e.month} className="chart-col" title={`${monthName(e.month)}: ${money(e.fee + e.renewal, cur)}`}>
+            <div className="chart-stack" style={{ height: `${((e.fee + e.renewal) / peak) * 100}%` }}>
+              <i className="r" style={{ flexGrow: e.renewal }} /><i style={{ flexGrow: e.fee }} />
+            </div>
+            <span>{new Date(e.month + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "narrow", timeZone: "UTC" })}</span>
+          </div>
+        ))}
+      </div>
+      <figcaption className="chart-key"><span><i />Deals</span><span><i className="r" />Renewals</span><span className="muted">Last 12 months, {cur.toUpperCase()}</span></figcaption>
+    </figure>
   );
 }
