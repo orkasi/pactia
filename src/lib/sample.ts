@@ -12,14 +12,14 @@ type Sample = {
   status: "signed" | "sent"; signer?: string; opened?: number;
   link?: { kind: string; url: string; state: string };
   renewals?: { created: number; extra: number; price: number; status: "open" | "paid"; paid?: number }[];
-  pay: { method: "card" | "transfer" | "other"; within: number; details?: string; paid?: number };
+  pay: { method: "card" | "transfer" | "grade" | "other"; within: number; details?: string; paid?: number };
 };
 
 const BANK = "Bank transfer to the account on my invoice.";
 
 const SAMPLES: Sample[] = [
   { brand: "Glow Labs", title: "Morning routine video", cover: "serum.webp?v=2", usage: "paid_ads", platforms: ["instagram"], start: -24, days: 30, fee: 50000, renewal: 15000, status: "signed", signer: "Maya Chen",
-    pay: { method: "transfer", within: 14, details: BANK, paid: -15 } },
+    pay: { method: "grade", within: 14, details: "Grade, to the email on my invoice.", paid: -15 } },
   { brand: "Nomad Coffee", title: "Iced latte at home", cover: "latte.webp", usage: "whitelisting", platforms: ["instagram", "tiktok"], start: -34, days: 30, fee: 80000, renewal: 24000, status: "signed", signer: "Leo Park",
     link: { kind: "brand_post", url: "https://www.instagram.com/p/sample-nomad", state: "live" }, pay: { method: "card", within: 0, paid: -35 } },
   { brand: "Field Beauty", title: "Lip tint try-on", cover: "lipstick.webp", usage: "paid_ads", platforms: ["tiktok"], start: 5, days: 30, fee: 45000, renewal: 12000, status: "sent", opened: -1,

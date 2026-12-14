@@ -216,6 +216,17 @@ async function payMock(j, url, email) {
   ok(undo.s === 400, "fee: a card payment can't be unmarked");
   ok((await brand(`/api/public/pay/not-a-real-token`)).s === 404, "fee: unknown pay link is 404");
 
+  const g = client(); await g("/api/me");
+  const noGrade = await g("/api/deals", { body: { ...base, pay_method: "grade", pay_within_days: 14 } });
+  ok(noGrade.s === 400, "fee: Grade without account details rejected");
+  const gr = (await g("/api/deals", { body: { ...base, title: "Grade video", pay_method: "grade", pay_details: "me@grade.test", pay_within_days: 14 } })).d;
+  const gt = (await g(`/api/deals/${gr.id}/send`, { method: "POST" })).d.sign_url.split("/s/")[1];
+  const gs = (await brand(`/api/public/sign/${gt}`, { body: { name: "Ana Brand", email: "ana@field.test", agree: true } })).d;
+  const gp = (await g(`/api/deals/${gr.id}/proof`)).d;
+  ok(gs.pay_url === null && gp.record?.terms?.payment?.method === "grade" && gp.record.terms.payment.details === "me@grade.test", "fee: Grade terms in the signed copy, no card link");
+  await g(`/api/deals/${gr.id}/fee`, { body: { paid: true } });
+  ok((await g(`/api/deals/${gr.id}`)).d.fee_paid_via === "marked", "fee: Grade payment marked as paid");
+
   const tr = (await j("/api/deals", { body: { ...base, title: "Second video", pay_method: "transfer", pay_details: "IBAN on my invoice", pay_within_days: 0 } })).d;
   const before = await j(`/api/deals/${tr.id}/fee`, { body: { paid: true } });
   ok(before.s === 400, "fee: can't mark an unsigned deal as paid");

@@ -118,14 +118,14 @@ export default function DealForm({ deal }: { deal?: Deal }) {
       {!!toCents(f.fee) && <>
         <label>How the brand pays you
           <select value={f.pay_method} onChange={(e) => set("pay_method", e.target.value)}>
-            <option value="card">By card through Pactia</option><option value="transfer">By bank transfer</option><option value="other">Another way</option>
+            <option value="card">By card through Pactia</option><option value="transfer">By bank transfer</option><option value="grade">Through Grade</option><option value="other">Another way</option>
           </select>
         </label>
         <label>Pay within (days after signing)<input type="number" min={0} max={180} step={1} required value={f.pay_within_days} onChange={(e) => set("pay_within_days", e.target.value)} /></label>
         {f.pay_method !== "card" && (
-          <label className="full">{f.pay_method === "transfer" ? "Your bank details" : "How to pay you"}
+          <label className="full">{f.pay_method === "transfer" ? "Your bank details" : f.pay_method === "grade" ? "Your Grade details" : "How to pay you"}
             <textarea required rows={3} maxLength={500} value={f.pay_details} onChange={(e) => set("pay_details", e.target.value)}
-              placeholder={f.pay_method === "transfer" ? "Account holder, bank, IBAN" : "PayPal email, Wise, invoice…"} />
+              placeholder={f.pay_method === "transfer" ? "Account holder, bank, IBAN" : f.pay_method === "grade" ? "Email on your Grade account" : "PayPal email, Wise, invoice…"} />
           </label>
         )}
       </>}

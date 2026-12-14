@@ -8,7 +8,7 @@ import { sendMail } from "./mail";
 
 const USAGE_TYPES = ["organic", "paid_ads", "whitelisting", "spark"] as const;
 export const PLATFORMS = ["instagram", "tiktok", "youtube", "facebook", "other"] as const;
-const PAY_METHODS = ["card", "transfer", "other"] as const;
+const PAY_METHODS = ["card", "transfer", "grade", "other"] as const;
 export const CURRENCIES = ["usd", "eur", "gbp", "cad", "aud", "try", "chf", "sek", "nok", "dkk", "pln", "nzd"] as const;
 
 export class LimitError extends Error {}
@@ -51,7 +51,7 @@ const DEAL_DEFAULTS = { platforms: [] as string[], fee_cents: 0, currency: "usd"
 const remindFits = (remind: number, days: number) => {
   if (remind > days) throw new BadRequest(`The reminder can be at most ${days} days before the end, the length of the deal.`);
 };
-const needsDetails = (m?: string | null, d?: string | null) => (m === "transfer" || m === "other") && !d?.trim();
+const needsDetails = (m?: string | null, d?: string | null) => !!m && m !== "card" && !d?.trim();
 
 export type DealRow = {
   id: string; user_id: string; brand_id: string; title: string; usage_type: string; platforms: string;
