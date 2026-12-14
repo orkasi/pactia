@@ -20,7 +20,8 @@ export async function POST(req: Request) {
 
   try {
     switch (event.type) {
-      case "checkout.session.completed": {
+      case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded": {
         const s = event.data.object as Stripe.Checkout.Session;
         if (s.metadata?.kind === "renewal" && s.payment_status === "paid" && s.metadata.renewal_id) {
           await markRenewalPaid(s.metadata.renewal_id, s.customer_details?.email);

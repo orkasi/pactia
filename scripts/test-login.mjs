@@ -27,10 +27,12 @@ for (const v of ["d", "m"]) {
 }
 
 const a = client(); await a("/api/me"); await addDeal(a, "Glow Labs");
+const before = a.jar.pactia_sid;
 const link = (await a("/api/auth/magic", { body: { email: "Login.Test@Example.com" } })).d.dev_link;
 ok(!!link, "email link made");
 const v = await a(local(link));
 ok(v.s === 307 && v.loc.includes("signed_in=1"), "email link signs in");
+ok(a.jar.pactia_sid && a.jar.pactia_sid !== before, "signing in gives a new session cookie");
 let me = (await a("/api/me")).d;
 ok(me.email === "login.test@example.com", "signed in as the email, lower case");
 ok((await a("/api/deals")).d.deals.length === 1, "deal made before signing in is kept");
@@ -46,6 +48,18 @@ await b("/api/auth/logout", { method: "POST" });
 const after = (await b("/api/me")).d;
 ok(!after.email && after.id !== me.id, "log out leaves a fresh, empty visitor");
 ok((await b("/api/deals")).d.deals.length === 0, "logged-out visitor sees no deals");
+
+const asker = client(), victim = client();
+await victim("/api/me"); await addDeal(victim, "Pine Studio");
+const foreign = (await asker("/api/auth/magic", { body: { email: "asker@example.com" } })).d.dev_link;
+await victim(local(foreign));
+ok((await victim("/api/me")).d.email === "asker@example.com", "a link opened in another browser still signs in");
+ok((await victim("/api/deals")).d.deals.length === 0, "a link opened in another browser doesn't take that browser's deals");
+
+const spam = client();
+const sends = [];
+for (let i = 0; i < 4; i++) sends.push((await spam("/api/auth/magic", { body: { email: "limit@example.com" } })).d.dev_link);
+ok(sends.slice(0, 3).every(Boolean) && !sends[3], "only 3 links per address in 15 minutes");
 
 const bad = await client()("/api/auth/magic", { body: { email: "not-an-email" } });
 ok(bad.s === 400, "bad email rejected");

@@ -48,6 +48,12 @@ await send("checkout.session.completed", { metadata: { kind: "fee", deal_id: car
 d = (await j(`/api/deals/${cardDeal.id}`)).d;
 const fev = (await j(`/api/deals/${cardDeal.id}/events`)).d.events.filter((e) => e.type === "fee.paid");
 ok(d.fee_paid_via === "card" && fev.length === 1, "webhook: fee paid by card, recorded once");
+const slowDeal = (await j("/api/deals", { body: { brand: { name: "Field Skincare" }, title: "Review", usage_type: "organic", platforms: [], start_date: day(0), usage_days: 30, fee_cents: 40000, currency: "eur", pay_method: "card", pay_within_days: 7 } })).d;
+const st = (await j(`/api/deals/${slowDeal.id}/send`, { method: "POST" })).d.sign_url.split("/s/")[1];
+await j(`/api/public/sign/${st}`, { body: { name: "Lea", email: "lea@field.test", agree: true } });
+await send("checkout.session.completed", { metadata: { kind: "fee", deal_id: slowDeal.id }, payment_status: "unpaid" });
+await send("checkout.session.async_payment_succeeded", { metadata: { kind: "fee", deal_id: slowDeal.id }, payment_status: "paid" });
+ok(!!(await j(`/api/deals/${slowDeal.id}`)).d.fee_paid_at, "webhook: a bank payment that clears later marks the fee");
 
 const uid = (await j("/api/me")).d.id;
 ok(!!uid, "account id known: " + uid);

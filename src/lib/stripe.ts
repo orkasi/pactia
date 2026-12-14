@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR, db } from "./db";
 import { config, stripeMode } from "./config";
+import { BadRequest } from "./deals";
 
 let client: Stripe | null = null;
 export function stripe(): Stripe {
@@ -46,6 +47,7 @@ function mockOpen(kind: string, ref: string) {
 export async function reuseOpenSession(id: string | null) {
   if (!id) return null;
   const s = await stripe().checkout.sessions.retrieve(id).catch(() => null);
+  if (s?.status === "complete") throw new BadRequest("This payment went through. It shows here within a minute.");
   return s?.status === "open" && s.url ? { url: s.url } : null;
 }
 

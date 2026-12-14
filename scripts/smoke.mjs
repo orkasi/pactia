@@ -7,7 +7,7 @@ async function call(path, { method, body, jar = true } = {}) {
     body: body ? JSON.stringify(body) : undefined, redirect: "manual",
   });
   const set = res.headers.get("set-cookie");
-  if (jar && set && !cookie) cookie = set.split(";")[0];
+  if (jar && set && set.includes("pactia_sid")) cookie = set.split(";")[0];
   const text = await res.text();
   let data; try { data = JSON.parse(text); } catch { data = text; }
   return { status: res.status, data, headers: res.headers };

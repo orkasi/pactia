@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { db, now } from "./db";
-import { id, sha256 } from "./ids";
+import { id, sha256, token } from "./ids";
 import { config } from "./config";
 
 export const SESSION_COOKIE = "pactia_sid";
@@ -46,12 +46,14 @@ export async function sessionUserId(): Promise<string | null> {
 }
 
 export async function switchSessionUser(userId: string): Promise<void> {
-  const sid = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!sid) throw new AuthError("No session");
-  db.prepare(
-    `INSERT INTO sessions (token_hash, user_id) VALUES (?, ?)
-     ON CONFLICT(token_hash) DO UPDATE SET user_id = excluded.user_id, last_seen_at = datetime('now')`
-  ).run(sha256(sid), userId);
+  const jar = await cookies();
+  const old = jar.get(SESSION_COOKIE)?.value;
+  const sid = token();
+  db.transaction(() => {
+    if (old) db.prepare(`DELETE FROM sessions WHERE token_hash = ?`).run(sha256(old));
+    db.prepare(`INSERT INTO sessions (token_hash, user_id) VALUES (?, ?)`).run(sha256(sid), userId);
+  })();
+  jar.set(SESSION_COOKIE, sid, { httpOnly: true, sameSite: "lax", secure: config.appUrl.startsWith("https:"), path: "/", maxAge: 60 * 60 * 24 * 365 });
 }
 
 export async function endSession(): Promise<void> {
