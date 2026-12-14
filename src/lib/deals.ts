@@ -63,7 +63,7 @@ const DAY = 86_400_000;
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-export function userToday(userId: string): string {
+function userToday(userId: string): string {
   const tz = (db.prepare(`SELECT tz FROM users WHERE id = ?`).get(userId) as { tz: string | null } | undefined)?.tz;
   return tz ? new Date().toLocaleDateString("en-CA", { timeZone: tz }) : iso(new Date());
 }
@@ -106,7 +106,7 @@ export function cleanHandle(h?: string | null): string | null {
   return (m ? m[1] : h.trim().replace(/^@/, "")) || null;
 }
 
-export function brandPageLinks(b: { name: string; instagram: string | null; tiktok: string | null; website: string | null }) {
+function brandPageLinks(b: { name: string; instagram: string | null; tiktok: string | null; website: string | null }) {
   const q = encodeURIComponent(b.name);
   const out: { label: string; url: string }[] = [];
   if (b.instagram) out.push({ label: "Instagram", url: `https://www.instagram.com/${b.instagram}/` });
