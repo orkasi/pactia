@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
     <main className="wrap login">
       <div className="top"><Logo /></div>
       <Login google={googleEnabled()} apple={appleEnabled()} error={error === "google" || error === "apple" ? `${error === "google" ? "Google" : "Apple"} sign-in didn't work. Try again or use your email.` : null} />
-      <footer className="pub-foot"><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></footer>
+      <footer className="pub-foot"><Link href="/legal">Privacy &amp; Terms</Link></footer>
     </main>
   );
 }
