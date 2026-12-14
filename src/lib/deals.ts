@@ -16,12 +16,13 @@ export class NotFound extends Error {}
 export class BadRequest extends Error {}
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
-  .refine((s) => { const d = new Date(s + "T00:00:00Z"); return !isNaN(+d) && d.toISOString().startsWith(s); }, "Not a real date");
-const money = z.number().int().min(0).max(99_999_999);
+  .refine((s) => { const d = new Date(s + "T00:00:00Z"); return !isNaN(+d) && d.toISOString().startsWith(s); }, "Not a real date")
+  .refine((s) => s >= "2000-01-01" && s <= "2100-12-31", "Pick a date between 2000 and 2100.");
+const amount = (what: string) => z.number().int().min(0, `${what} can't be below 0.`).max(99_999_999, `${what} can be at most 999,999.99.`);
 const httpUrl = z.url({ protocol: /^https?$/ }).max(300);
 
 export const BrandInput = z.object({
-  name: z.string().trim().min(1).max(80),
+  name: z.string().trim().min(1, "Add the brand's name.").max(80, "Keep the brand's name under 80 characters."),
   contact_email: z.email().max(200).nullish(),
   instagram: z.string().trim().max(60).nullish(),
   tiktok: z.string().trim().max(60).nullish(),
@@ -30,23 +31,26 @@ export const BrandInput = z.object({
 
 const DealFields = z.object({
   brand_id: z.string().optional(),
-  title: z.string().trim().min(1).max(120),
+  title: z.string().trim().min(1, "Add what you made.").max(120, "Keep what you made under 120 characters."),
   usage_type: z.enum(USAGE_TYPES),
   platforms: z.array(z.enum(PLATFORMS)).max(5).transform((a) => [...new Set(a)]),
   start_date: isoDate,
-  usage_days: z.number().int().min(1).max(3650),
-  fee_cents: money,
-  renewal_cents: money.nullish(),
+  usage_days: z.number().int("Usage days must be a whole number.").min(1, "Usage must last at least 1 day.").max(3650, "Usage can last at most 3650 days (10 years)."),
+  fee_cents: amount("The fee"),
+  renewal_cents: amount("The renewal price").min(100, "The renewal price must be at least 1, or leave it empty.").nullish(),
   currency: z.string().toLowerCase().pipe(z.enum(CURRENCIES)),
-  remind_days: z.number().int().min(0).max(90),
+  remind_days: z.number().int("Reminder days must be a whole number.").min(0, "Reminder days can't be below 0.").max(90, "The reminder can be at most 90 days before the end."),
   notes: z.string().max(2000).nullish(),
   pay_method: z.enum(PAY_METHODS).nullish(),
   pay_details: z.string().trim().max(500).nullish(),
-  pay_within_days: z.number().int().min(0).max(180).nullish(),
+  pay_within_days: z.number().int("Payment days must be a whole number.").min(0, "Payment days can't be below 0.").max(180, "The brand can have at most 180 days to pay.").nullish(),
 });
 const DealInput = DealFields.partial({ platforms: true, fee_cents: true, currency: true, remind_days: true }).extend({ brand: BrandInput.optional() });
 const DealPatch = DealFields.partial();
 const DEAL_DEFAULTS = { platforms: [] as string[], fee_cents: 0, currency: "usd" as const, remind_days: 7 };
+const remindFits = (remind: number, days: number) => {
+  if (remind > days) throw new BadRequest(`The reminder can be at most ${days} days before the end, the length of the deal.`);
+};
 const needsDetails = (m?: string | null, d?: string | null) => (m === "transfer" || m === "other") && !d?.trim();
 
 export type DealRow = {
@@ -138,6 +142,7 @@ function checkLimit(user: User) {
 
 export function createDeal(user: User, raw: unknown) {
   const input = { ...DEAL_DEFAULTS, ...DealInput.parse(raw) };
+  remindFits(input.remind_days, input.usage_days);
   if (needsDetails(input.pay_method, input.pay_details)) throw new BadRequest("Add how the brand should pay you, for example your bank details.");
   checkLimit(user);
   let brandId = input.brand_id;
@@ -220,6 +225,7 @@ export function updateDeal(user: User, dealId: string, raw: unknown) {
   if (d.status === "signed" && keys.some((k) => k !== "notes" && k !== "remind_days")) throw new BadRequest("Signed terms can't change. Send a renewal instead.");
   if (patch.brand_id) brandOwned(user.id, patch.brand_id);
   const pick = <K extends keyof typeof patch & keyof DealRow>(k: K) => (patch[k] !== undefined ? patch[k] : d[k]);
+  remindFits(pick("remind_days") as number, pick("usage_days") as number);
   if ((patch.fee_cents ?? d.fee_cents) === 0) Object.assign(patch, { pay_method: null, pay_details: null, pay_within_days: null });
   else if (needsDetails(pick("pay_method") as string | null, pick("pay_details") as string | null)) throw new BadRequest("Add how the brand should pay you, for example your bank details.");
   const fields = Object.entries(patch).filter(([, v]) => v !== undefined);

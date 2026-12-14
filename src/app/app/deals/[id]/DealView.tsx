@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { type Deal, api, brandMail, errorText, fullDate, localDay, localTime, money, PAY_LABEL, phasePill, platformList, toCents, USAGE_LABEL } from "@/components/client";
+import { type Deal, amountError, api, brandMail, errorText, fullDate, localDay, localTime, money, PAY_LABEL, phasePill, platformList, toCents, USAGE_LABEL } from "@/components/client";
 import Skeleton from "@/components/Skeleton";
 
 function CopyLink({ url }: { url: string }) {
@@ -55,6 +55,7 @@ export default function DealView({ id }: { id: string }) {
   const [link, setLink] = useState({ url: "", kind: "creator_post" });
   const [pages, setPages] = useState(false);
   const [ren, setRen] = useState({ days: "30", price: "" });
+  const [renErr, setRenErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -77,7 +78,13 @@ export default function DealView({ id }: { id: string }) {
   const p = phasePill(d.phase, d.days_left);
   const openRenewal = d.renewals.find((r) => r.status === "open");
   const sendLink = () => run("send", async () => setSignUrl((await api<{ sign_url: string }>(`/api/deals/${id}/send`, { method: "POST" })).sign_url));
-  const renew = (days: string, price: string) => run("renew", () => api(`/api/deals/${id}/renewals`, { body: { extra_days: Number(days), price_cents: toCents(price) } }));
+  const renew = (days: string, price: string) => {
+    const cents = toCents(price);
+    const bad = !/^\d+$/.test(days.trim()) || +days < 1 || +days > 365 ? "A renewal can add from 1 to 365 days." : cents === undefined ? "Add a price." : amountError("The price", cents, 100);
+    setRenErr(bad);
+    if (bad) return;
+    run("renew", () => api(`/api/deals/${id}/renewals`, { body: { extra_days: Number(days), price_cents: cents } }));
+  };
   const jump = (el: string) => { const t = document.getElementById(el); t?.scrollIntoView({ behavior: "smooth", block: "center" }); t?.querySelector<HTMLElement>("input")?.focus(); };
   const cents = d.renewal_cents;
   const price = money(cents, d.currency);
@@ -198,10 +205,11 @@ export default function DealView({ id }: { id: string }) {
           {openRenewal && <p className="muted" style={{ margin: 0 }}>A renewal for {openRenewal.extra_days} days at {money(openRenewal.price_cents, openRenewal.currency)} is waiting for the brand. Making a new one replaces it.</p>}
           {d.renewals.filter((r) => r.status === "paid").map((r) => <div key={r.id} className="pill ok">Paid {money(r.price_cents, r.currency)} for {r.extra_days} more days</div>)}
           <form className="row" onSubmit={(e) => { e.preventDefault(); renew(ren.days, ren.price); }}>
-            <label>Extra days<input type="number" min={1} value={ren.days} onChange={(e) => setRen({ ...ren, days: e.target.value })} style={{ width: 110 }} /></label>
+            <label>Extra days<input type="number" min={1} max={365} step={1} required value={ren.days} onChange={(e) => setRen({ ...ren, days: e.target.value })} style={{ width: 110 }} /></label>
             <label>Price ({d.currency.toUpperCase()})<input inputMode="decimal" required value={ren.price} onChange={(e) => setRen({ ...ren, price: e.target.value })} style={{ width: 130 }} /></label>
             <button className="btn" style={{ alignSelf: "end" }} disabled={busy === "renew"}>{openRenewal ? "Make a new offer" : "Create renewal link"}</button>
           </form>
+          {renErr && <div className="err">{renErr}</div>}
         </div>
       )}
 

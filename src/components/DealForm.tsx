@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { type Brand, type Deal, api, CURRENCIES, errorText, PLATFORM_LABEL, toCents, today } from "@/components/client";
+import { type Brand, type Deal, amountError, api, CURRENCIES, errorText, PLATFORM_LABEL, toCents, today } from "@/components/client";
 
 const PLATFORMS = Object.keys(PLATFORM_LABEL);
 const cents = (c: number | null | undefined) => (c == null ? "" : String(c / 100));
@@ -14,6 +14,21 @@ const fields = (deal?: Deal) => ({
   pay_method: deal?.pay_method ?? "card", pay_details: deal?.pay_details ?? "", pay_within_days: String(deal?.pay_within_days ?? 30), notes: deal?.notes ?? "",
 });
 type Fields = ReturnType<typeof fields>;
+
+const whole = (v: string, min: number, max: number) => /^\d+$/.test(v.trim()) && +v >= min && +v <= max;
+
+function problem(f: Fields, newBrand: boolean) {
+  const fee = toCents(f.fee), days = Number(f.usage_days);
+  if (newBrand && !f.brand_name.trim()) return "Add the brand's name.";
+  if (!f.title.trim()) return "Add what you made.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.start_date) || f.start_date < "2000-01-01" || f.start_date > "2100-12-31") return "Pick a start date between 2000 and 2100.";
+  if (!whole(f.usage_days, 1, 3650)) return "Usage can last from 1 to 3650 days (10 years).";
+  const money = amountError("The fee", fee) || amountError("The renewal price", toCents(f.renewal), 100);
+  if (money) return money;
+  if (fee && !whole(f.pay_within_days, 0, 180)) return "The brand can have from 0 to 180 days to pay.";
+  if (!whole(f.remind_days, 0, Math.min(90, days))) return `The reminder can be from 0 to ${Math.min(90, days)} days before the end.`;
+  return null;
+}
 
 export default function DealForm({ deal }: { deal?: Deal }) {
   const router = useRouter();
@@ -36,7 +51,11 @@ export default function DealForm({ deal }: { deal?: Deal }) {
   }, [deal]);
 
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setErr(null); setBusy(true);
+    e.preventDefault();
+    const bad = problem(f, !deal && !f.brand_id);
+    setErr(bad);
+    if (bad) return;
+    setBusy(true);
     const fee = toCents(f.fee) ?? 0;
     const terms = {
       title: f.title, usage_type: f.usage_type, platforms: f.platforms, start_date: f.start_date, currency: f.currency,
@@ -51,7 +70,7 @@ export default function DealForm({ deal }: { deal?: Deal }) {
           });
       router.push(`/app/deals/${saved.id}`);
     } catch (e) {
-      setErr(errorText(e, true));
+      setErr(errorText(e));
       setLimit((e as { status?: number }).status === 402);
       setBusy(false);
     }
@@ -67,12 +86,12 @@ export default function DealForm({ deal }: { deal?: Deal }) {
         </select>
       </label>
       {!f.brand_id && <>
-        <label>Brand name<input required value={f.brand_name} onChange={(e) => set("brand_name", e.target.value)} placeholder="Glow Labs" /></label>
-        <label>Brand contact email<input type="email" value={f.contact_email} onChange={(e) => set("contact_email", e.target.value)} placeholder="Optional" /></label>
-        <label>Brand Instagram<input value={f.instagram} onChange={(e) => set("instagram", e.target.value)} placeholder="@glowlabs" /></label>
-        <label>Brand TikTok<input value={f.tiktok} onChange={(e) => set("tiktok", e.target.value)} placeholder="@glowlabs" /></label>
+        <label>Brand name<input required maxLength={80} value={f.brand_name} onChange={(e) => set("brand_name", e.target.value)} placeholder="Glow Labs" /></label>
+        <label>Brand contact email<input type="email" maxLength={200} value={f.contact_email} onChange={(e) => set("contact_email", e.target.value)} placeholder="Optional" /></label>
+        <label>Brand Instagram<input maxLength={60} value={f.instagram} onChange={(e) => set("instagram", e.target.value)} placeholder="@glowlabs" /></label>
+        <label>Brand TikTok<input maxLength={60} value={f.tiktok} onChange={(e) => set("tiktok", e.target.value)} placeholder="@glowlabs" /></label>
       </>}
-      <label className="full">What you made<input required value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="2 videos for the serum launch" /></label>
+      <label className="full">What you made<input required maxLength={120} value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="2 videos for the serum launch" /></label>
       <label>How the brand can use it
         <select value={f.usage_type} onChange={(e) => set("usage_type", e.target.value)}>
           <option value="organic">Organic posts</option><option value="paid_ads">Paid ads</option>
@@ -87,8 +106,8 @@ export default function DealForm({ deal }: { deal?: Deal }) {
           ))}
         </div>
       </label>
-      <label>Usage starts<input type="date" required value={f.start_date} onChange={(e) => set("start_date", e.target.value)} /></label>
-      <label>For how many days<input type="number" min={1} required value={f.usage_days} onChange={(e) => set("usage_days", e.target.value)} /></label>
+      <label>Usage starts<input type="date" required min="2000-01-01" max="2100-12-31" value={f.start_date} onChange={(e) => set("start_date", e.target.value)} /></label>
+      <label>For how many days<input type="number" min={1} max={3650} step={1} required value={f.usage_days} onChange={(e) => set("usage_days", e.target.value)} /></label>
       <label>Fee
         <div className="money">
           <input inputMode="decimal" value={f.fee} onChange={(e) => set("fee", e.target.value)} placeholder="400" />
@@ -102,7 +121,7 @@ export default function DealForm({ deal }: { deal?: Deal }) {
             <option value="card">By card through Pactia</option><option value="transfer">By bank transfer</option><option value="other">Another way</option>
           </select>
         </label>
-        <label>Pay within (days after signing)<input type="number" min={0} max={180} required value={f.pay_within_days} onChange={(e) => set("pay_within_days", e.target.value)} /></label>
+        <label>Pay within (days after signing)<input type="number" min={0} max={180} step={1} required value={f.pay_within_days} onChange={(e) => set("pay_within_days", e.target.value)} /></label>
         {f.pay_method !== "card" && (
           <label className="full">{f.pay_method === "transfer" ? "Your bank details" : "How to pay you"}
             <textarea required rows={3} maxLength={500} value={f.pay_details} onChange={(e) => set("pay_details", e.target.value)}
@@ -110,7 +129,7 @@ export default function DealForm({ deal }: { deal?: Deal }) {
           </label>
         )}
       </>}
-      <label>Remind me this many days before the end<input type="number" min={0} max={90} value={f.remind_days} onChange={(e) => set("remind_days", e.target.value)} /></label>
+      <label>Remind me this many days before the end<input type="number" min={0} max={Math.min(90, Number(f.usage_days) || 90)} step={1} value={f.remind_days} onChange={(e) => set("remind_days", e.target.value)} /></label>
       <label className="full">Anything else the brand agrees to<textarea rows={2} maxLength={2000} value={f.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Optional. For example: no edits to the voiceover, credit @you in the caption." /></label>
       {err && <div className="err full">{err} {limit && <Link href="/app/billing">See Pro</Link>}</div>}
       <div className="full row"><button className="btn acc" disabled={busy}>{deal ? "Save changes" : "Save deal"}</button><Link className="btn ghost" href={deal ? `/app/deals/${deal.id}` : "/app"}>Cancel</Link></div>

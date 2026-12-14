@@ -23,6 +23,12 @@ ok(r.status === 200 && r.data.phase === "draft" && r.data.brand.instagram === "g
 const deal = r.data;
 ok(deal.brand_pages.some((p) => p.label === "Meta Ad Library"), "brand page links");
 r = await call(`/api/deals/${deal.id}`, { method: "PATCH", body: { usage_days: 0 } }); ok(r.status === 400, "validation");
+const msg = async (patch) => { const x = await call(`/api/deals/${deal.id}`, { method: "PATCH", body: patch }); return x.status === 400 ? (x.data.issues?.[0]?.message || x.data.error) : null; };
+ok((await msg({ fee_cents: -100 })) === "The fee can't be below 0.", "negative fee refused with a clear message");
+ok((await msg({ usage_days: 99999 })) === "Usage can last at most 3650 days (10 years).", "too many days refused");
+ok((await msg({ start_date: "1900-01-01" })) === "Pick a date between 2000 and 2100.", "absurd start date refused");
+ok((await msg({ renewal_cents: 0 })) === "The renewal price must be at least 1, or leave it empty.", "zero renewal price refused");
+ok(/at most 30 days/.test(await msg({ remind_days: 60 })), "reminder longer than the deal refused");
 r = await call(`/api/deals/${deal.id}/send`, { method: "POST" }); ok(r.status === 200 && r.data.sign_url.includes("/s/"), "signing link");
 const signTok = r.data.sign_url.split("/s/")[1];
 r = await call(`/api/public/sign/${signTok}`, { jar: false }); ok(r.status === 200 && r.data.terms.brand === "Glow Labs", "brand opens terms without a session");

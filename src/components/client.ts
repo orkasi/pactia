@@ -23,11 +23,21 @@ export function errorText(e: unknown, withField = false) {
 }
 
 export function toCents(s: string): number | undefined {
-  let t = s.trim().replace(/[^\d.,]/g, "");
+  let t = s.replace(/[\s$€£₺]/g, "");
   if (!t) return undefined;
+  if (!/^\d[\d.,]*$/.test(t)) return NaN;
   t = /^\d+,\d{1,2}$/.test(t) ? t.replace(",", ".") : t.replace(/,/g, "");
   const n = Math.round(Number(t) * 100);
-  return Number.isFinite(n) ? n : undefined;
+  return Number.isFinite(n) ? n : NaN;
+}
+
+export const MAX_CENTS = 99_999_999;
+
+export function amountError(what: string, c: number | undefined, min = 0) {
+  if (c === undefined) return null;
+  if (Number.isNaN(c)) return `${what} must be a number, like 400 or 49.99.`;
+  if (c < min) return min ? `${what} must be at least ${min / 100}, or leave it empty.` : `${what} can't be below 0.`;
+  return c > MAX_CENTS ? `${what} can be at most 999,999.99.` : null;
 }
 
 export const money = (cents: number | null | undefined, cur = "usd") =>

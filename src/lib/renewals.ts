@@ -9,8 +9,8 @@ import { sendMail } from "./mail";
 import type { User } from "./session";
 
 const RenewalInput = z.object({
-  extra_days: z.number().int().min(1).max(365),
-  price_cents: z.number().int().min(100).max(99_999_999),
+  extra_days: z.number().int("Extra days must be a whole number.").min(1, "Add at least 1 extra day.").max(365, "A renewal can add at most 365 days."),
+  price_cents: z.number({ error: "Add a price." }).int().min(100, "The price must be at least 1.").max(99_999_999, "The price can be at most 999,999.99."),
 });
 
 export async function closeOpenRenewals(dealId: string, userId?: string) {
