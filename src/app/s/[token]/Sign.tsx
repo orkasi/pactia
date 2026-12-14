@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { type Terms, api, errorText, fullDate, money, payTerms, platformList, USAGE_LABEL } from "@/components/client";
 import Skeleton from "@/components/Skeleton";
-type View = { status: string; terms: Terms; end_date: string; signer_name: string | null; fee_paid: boolean; pay_url: string | null };
+type View = { status: string; terms: Terms; end_date: string; signed_at: string | null; signer_name: string | null; fee_paid: boolean; pay_url: string | null };
 
 export default function Sign({ token }: { token: string }) {
   const [d, setD] = useState<View | null>(null);
@@ -16,9 +16,14 @@ export default function Sign({ token }: { token: string }) {
   const t = d.terms;
   const signed = d.status === "signed" || done;
   const payUrl = done?.pay_url ?? d.pay_url;
+  const head = <div className="doc-head"><h1>{t.title}</h1><div className="muted">{t.creator ? `${t.creator} and ${t.brand}` : `Content deal with ${t.brand}`}</div></div>;
+  if (d.status === "cancelled") return <div className="grid" style={{ gap: 18 }}>{head}<div className="note">This deal was cancelled, so there&apos;s nothing to sign.</div></div>;
+  const by = d.signer_name || (done && f.name.trim());
+  const ended = d.end_date < new Date().toISOString().slice(0, 10);
   return (
     <div className="grid" style={{ gap: 18 }}>
-      <div className="doc-head"><h1>{t.title}</h1><div className="muted">{t.creator ? `${t.creator} and ${t.brand}` : `Content deal with ${t.brand}`}</div></div>
+      {head}
+      {signed && <div className="note ok">{`Signed${by ? ` by ${by}` : ""}${d.signed_at ? ` on ${fullDate(d.signed_at)}` : ""}. `}{ended ? `The usage period ended on ${fullDate(d.end_date)}.` : "A copy of these terms is kept as proof."}</div>}
       <div className="card grid">
         <div className="facts">
           <div><div>Use</div><b>{USAGE_LABEL[t.usage_type]}</b></div>
@@ -34,7 +39,6 @@ export default function Sign({ token }: { token: string }) {
       </div>
       {signed ? (
         <div className="grid">
-          <div className="note ok">Signed{(d.signer_name || (done && f.name.trim())) ? ` by ${d.signer_name || f.name.trim()}` : ""}. A copy of these terms is kept as proof.</div>
           <div className="row no-print">
             {payUrl && <a className="btn acc" href={payUrl}>Pay {money(t.fee_cents, t.currency)} by card</a>}
             <button type="button" className="btn ghost" onClick={() => window.print()}>Save a copy</button>

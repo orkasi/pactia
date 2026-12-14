@@ -100,6 +100,11 @@ if (r.data.dev_link) {
   const own = (await call(`/api/deals/${drafts[1].id}/send`, { method: "POST" })).data.sign_url;
   r = await mail(drafts[1].id, { kind: "sign", url: own }); ok(r.data.sign_url === own, "emailing keeps the signing link already shared");
   r = await mail(drafts[1].id, { kind: "sign", url: own.replace(/.$/, "x") }); ok(r.status === 400, "emailing again too soon is refused");
+  await call(`/api/deals/${drafts[1].id}`, { method: "PATCH", body: { status: "cancelled" } });
+  r = await call(`/api/public/sign/${own.split("/s/")[1]}`, { jar: false }); ok(r.data.status === "cancelled", "a cancelled deal's link says it was cancelled");
+  r = await call(`/api/public/sign/${own.split("/s/")[1]}`, { jar: false, body: { name: "Late Person", email: "late@example.com", agree: true } }); ok(r.status === 400, "a cancelled deal can't be signed");
+  r = await call(`/api/public/sign/${signTok}`, { jar: false }); ok(r.data.status === "signed" && r.data.signed_at && r.data.signer_name === "Brand Person", "a signed deal's link says who signed and when");
+  r = await call(`/api/public/sign/${signTok}`, { jar: false, body: { name: "Other Person", email: "o@example.com", agree: true } }); ok(r.data.already === true, "a signed deal can't be signed twice");
   r = await call("/app?link=expired", { jar: false }); ok(String(r.data).includes("has expired or was already used"), "expired link note shown");
 }
 r = await fetch(base + "/api/deals", { method: "POST", headers: { origin: "https://evil.example", cookie, "content-type": "application/json" }, body: "{}" });

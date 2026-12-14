@@ -9,7 +9,7 @@ import type { User } from "./session";
 
 function dealByPayToken(t: string) {
   const d = db.prepare(`SELECT d.*, b.name brand_name FROM deals d JOIN brands b ON b.id = d.brand_id WHERE d.pay_token = ?`).get(t) as DealRow | undefined;
-  if (!t || !d || d.status !== "signed") throw new NotFound("This payment link is not valid.");
+  if (!t || !d || (d.status !== "signed" && d.status !== "cancelled")) throw new NotFound("This payment link is not valid.");
   const creator = db.prepare(`SELECT name FROM users WHERE id = ?`).get(d.user_id) as { name: string | null };
   return { deal: d, creatorName: creator.name };
 }
@@ -19,13 +19,14 @@ export function publicFee(t: string) {
   const f = feeState(deal);
   return {
     title: deal.title, brand: deal.brand_name, creator: creatorName, fee_cents: deal.fee_cents, currency: deal.currency,
-    due_date: f.fee_due_date, paid: !!deal.fee_paid_at, paid_at: deal.fee_paid_at,
+    due_date: f.fee_due_date, paid: !!deal.fee_paid_at, paid_at: deal.fee_paid_at, cancelled: deal.status === "cancelled",
   };
 }
 
 export async function startFeeCheckout(t: string) {
   const { deal } = dealByPayToken(t);
   if (deal.fee_paid_at) throw new BadRequest("This fee is already paid.");
+  if (deal.status === "cancelled") throw new BadRequest("This deal was cancelled.");
   const back = `${config.appUrl}/p/${t}`;
   if (stripeMode() === "mock") return { url: mockCheckoutUrl("fee", deal.id, back) };
   const open = await reuseOpenSession(deal.fee_checkout_session_id);

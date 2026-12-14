@@ -18,7 +18,7 @@ export default function Pay({ token, paid }: { token: string; paid: boolean }) {
         <p style={{ margin: 0, fontSize: 20 }}>Fee <b>{money(d.fee_cents, d.currency)}</b></p>
         {d.due_date && !d.paid && <p className="muted" style={{ margin: 0 }}>Due by {fullDate(d.due_date)}</p>}
       </div>
-      {d.paid || paid ? <div className="note ok">Paid. Thank you.</div> : (
+      {d.paid || paid ? <div className="note ok">Paid. Thank you.</div> : d.cancelled ? <div className="note">This deal was cancelled, so there&apos;s nothing to pay.</div> : (
         <div><button className="btn acc" disabled={busy} onClick={async () => { setBusy(true); setErr(null); try { location.href = (await api<{ url: string }>(`/api/public/pay/${token}/checkout`, { method: "POST" })).url; } catch (e) { setErr(errorText(e)); setBusy(false); } }}>Pay by card</button></div>
       )}
       {err && <div className="err">{err}</div>}

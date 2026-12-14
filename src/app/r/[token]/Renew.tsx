@@ -15,13 +15,14 @@ export default function Renew({ token, paid }: { token: string; paid: boolean })
   return (
     <div className="grid" style={{ gap: 18 }}>
       <div className="doc-head"><h1>Keep using this content</h1><div className="muted">{d.deal.brand} · {d.deal.title}</div></div>
+      {(d.status === "paid" || paid) ? <div className="note ok">Paid. Thank you. The new end date is saved for both sides.</div>
+        : d.status === "declined" ? <div className="note">This offer is closed. You said you&apos;d stop using the content.</div>
+        : d.status !== "open" && <div className="note">This offer is closed and can&apos;t be paid any more.</div>}
       <div className="card grid">
         <p style={{ margin: 0 }}>Your {USAGE_LABEL[d.deal.usage_type]?.toLowerCase()} rights end on <b>{fullDate(d.deal.end_date)}</b>.</p>
         <p style={{ margin: 0, fontSize: 20 }}><b>{d.extra_days} more days</b> for <b>{money(d.price_cents, d.currency)}</b></p>
       </div>
-      {d.status === "paid" || paid ? <div className="note ok">Paid. Thank you. The new end date is saved for both sides.</div>
-        : d.status !== "open" ? <div className="note">This renewal is closed.</div>
-        : <div className="row">
+      {d.status === "open" && !paid && <div className="row">
             <button className="btn acc" disabled={busy} onClick={async () => { setBusy(true); try { location.href = (await api<{ url: string }>(`/api/public/renewal/${token}/checkout`, { method: "POST" })).url; } catch (e) { setErr(errorText(e)); setBusy(false); } }}>Pay by card</button>
             <button className="btn ghost" onClick={async () => { await api(`/api/public/renewal/${token}/decline`, { method: "POST" }); load(); }}>We&apos;ll stop using it</button>
           </div>}

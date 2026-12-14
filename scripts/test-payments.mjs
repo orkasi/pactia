@@ -242,6 +242,8 @@ async function payMock(j, url, email) {
   await k(`/api/deals/${cx.id}`, { method: "PATCH", body: { status: "cancelled" } });
   const late = await payMock(brand, cco.url, "ana@field.test");
   ok(late.s === 400 && !(await k(`/api/deals/${cx.id}`)).d.fee_paid_at, "fee: an open checkout closes when the deal is cancelled");
+  ok((await brand(`/api/public/pay/${cpt}`)).d.cancelled === true, "fee: a cancelled deal's pay link says it was cancelled");
+  ok((await brand(`/api/public/pay/${cpt}/checkout`, { method: "POST" })).s === 400, "fee: a cancelled deal's fee can't be paid");
 }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

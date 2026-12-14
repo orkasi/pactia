@@ -48,7 +48,7 @@ export function renewalByToken(t: string) {
 
 export async function startRenewalCheckout(t: string) {
   const { renewal, deal } = renewalByToken(t);
-  if (renewal.status !== "open") throw new BadRequest(renewal.status === "paid" ? "This renewal is already paid." : "This renewal is closed.");
+  if (renewal.status !== "open" || deal.status === "cancelled") throw new BadRequest(renewal.status === "paid" ? "This renewal is already paid." : "This renewal is closed.");
   const back = `${config.appUrl}/r/${t}`;
   if (stripeMode() === "mock") return { url: mockCheckoutUrl("renewal", renewal.id, back) };
   const open = await reuseOpenSession(renewal.checkout_session_id);
