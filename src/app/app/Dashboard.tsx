@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { type Deal, api, errorText, money, shortDate, STAGES, totals, USAGE_LABEL } from "@/components/client";
 import DealCell from "@/components/DealCell";
 import Skeleton from "@/components/Skeleton";
+import { paidItems } from "@/components/income";
 
 type Me = { email: string | null; name: string | null; plan: string; deals_used: number; deal_limit: number | null; payments: string };
 
@@ -123,6 +124,14 @@ export default function Dashboard() {
       </div>
 
       {deals === null && <Skeleton head={false} />}
+
+      {deals && deals.length > 0 && (
+        <section className="stats" aria-label="Overview">
+          <div className="stat"><span>Running</span><b>{count("running")}</b></div>
+          <div className="stat"><span>Ending in 30 days</span><b>{deals.filter((d) => d.status === "signed" && d.days_left >= 0 && d.days_left <= 30).length}</b></div>
+          <div className="stat"><span>Earned so far</span><b>{totals(deals.flatMap(paidItems)) || money(0)}</b></div>
+        </section>
+      )}
 
       {needs.length > 0 && (
         <section aria-label="Needs you" className="soon-row">
