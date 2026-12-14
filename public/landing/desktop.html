@@ -122,8 +122,8 @@ a{color:var(--ink)}a:hover{color:var(--acc)}
 <header style="position: relative; z-index: 6; max-width: 1344px; margin: 0 auto; padding: 26px 48px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap">
 <a href="/" class="hd" style="display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 26px">
 <svg width="24" height="24" viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" rx="7" fill="#1d1530"></rect><path d="M11 5.5v5.5l3.6 2.2" fill="none" stroke="#c9b8ff" stroke-width="2" stroke-linecap="round"></path></svg>pactia</a>
-<nav aria-label="Main" style="display: flex; gap: 6px; font-size: 15px; font-weight: 500; padding: 5px; border-radius: 999px; background: rgba(253,251,255,.6); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px)"><a href="#how" style="text-decoration: none; padding: 8px 14px">How it works</a><a href="#pricing" style="text-decoration: none; padding: 8px 14px">Pricing</a><a href="/login" style="text-decoration: none; padding: 8px 14px">Log in</a></nav>
-<a href="/app" class="btn" style="padding: 11px 20px; font-size: 14px">Try it free</a>
+<nav aria-label="Main" style="display: flex; gap: 6px; font-size: 15px; font-weight: 500; padding: 5px; border-radius: 999px; background: rgba(253,251,255,.6); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px)"><a href="#how" style="text-decoration: none; padding: 8px 14px">How it works</a><a href="#pricing" style="text-decoration: none; padding: 8px 14px">Pricing</a></nav>
+<span style="display: flex; align-items: center; gap: 22px"><a href="/login" style="text-decoration: none; font-size: 15px; font-weight: 500">Log in</a><a href="/app" class="btn" style="padding: 11px 20px; font-size: 14px">Try it free</a></span>
 </header>
 
 <section aria-label="Pactia" style="position: relative; height: 1400px; max-width: 1440px; margin: 0 auto">
@@ -257,9 +257,9 @@ a{color:var(--ink)}a:hover{color:var(--acc)}
 #how .dot{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;flex:none}#how .dot.ok{background:#e3f1e7}#how .dot.wait{border:2px dashed #cfc5e6;box-sizing:border-box;animation:spin 6s linear infinite}
 #how .note img{width:30px;height:30px}
 #how .ic{width:40px;height:40px;border-radius:13px;background:#efeaff;display:grid;place-items:center;flex:none}#how .ic svg{width:20px;height:20px}
-#how .tl-vp{position:relative;width:1440px;height:356px;margin:64px auto 0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-#how .tl-tr{position:absolute;left:0;top:0;width:2480px;height:100%;animation:tl-pan 20s cubic-bezier(.45,0,.55,1) infinite alternate}
-@keyframes tl-pan{0%,8%{transform:translateX(0)}92%,100%{transform:translateX(-1040px)}}
+#how .tl-vp{position:relative;width:100%;max-width:2480px;height:356px;margin:64px auto 0;overflow:auto hidden;scrollbar-width:none;cursor:grab;user-select:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+#how .tl-tr{position:relative;width:2480px;height:100%}
+#how .tl-vp::-webkit-scrollbar{display:none}#how .tl-vp.drag{cursor:grabbing}
 #how .tc{position:absolute;bottom:66px;width:272px;box-sizing:border-box;border-radius:22px;padding:18px;background:#fff;box-shadow:0 26px 44px -30px rgba(45,25,80,.55),0 0 0 1px rgba(29,21,48,.07);font-size:13px;text-align:left}
 #how .tc > div + div,#how .tc > div + span{margin-top:14px !important}
 #how .tc-dark{background:#1d1530;color:#fff;--muted:rgba(255,255,255,.62)}#how .tc-op{background:#fde8f1}
@@ -272,8 +272,6 @@ a{color:var(--ink)}a:hover{color:var(--acc)}
 #how .tc-mint .pill,#how .tc-peach .pill,#how .tc-sky .pill,#how .tc-lav .pill{background:#fff}
 #how .tc-mint .note,#how .tc-peach .note,#how .tc-sky .note,#how .tc-lav .note,#how .tc-mint [style*="#f7f4fb"],#how .tc-peach [style*="#f7f4fb"],#how .tc-sky [style*="#f7f4fb"],#how .tc-lav [style*="#f7f4fb"]{background:#fff !important}
 #how .tc-mint div[style*="border-top"],#how .tc-peach div[style*="border-top"],#how .tc-sky div[style*="border-top"]{border-top-color:rgba(29,21,48,.08) !important}
-#how .tl-vp:hover .tl-tr{animation-play-state:paused}
-@media (prefers-reduced-motion: reduce){#how .tl-tr{animation:none}#how .tl-vp{overflow-x:auto}}
 #how .tc-gr{background:linear-gradient(140deg,#7b5cff,#ff6fae);color:#fff;--muted:rgba(255,255,255,.82)}
 #how .tc-dark .ic,#how .tc-gr .ic{background:rgba(255,255,255,.16)}#how .tc-dark .ic svg *,#how .tc-gr .ic svg *{stroke:#fff}
 #how .tc-gr div[style*="border-top"]{border-top-color:rgba(255,255,255,.25) !important}#how .tc-gr [style*="#1d6b3c"]{color:#fff !important}#how .tc-gr [style*="#1d6b3c"] path{stroke:#fff}
@@ -315,4 +313,5 @@ a{color:var(--ink)}a:hover{color:var(--acc)}
 
 <footer style="position: relative; margin: 0 auto; padding: 130px 0 50px; display: flex; flex-direction: column; align-items: center; gap: 18px; overflow: hidden"><span class="k" style="font-size: 16px"><a href="/legal" style="color:inherit">Privacy &amp; Terms</a> · © 2026 Pactia</span><span class="hd" style="font-size: 380px; line-height: 0.8; letter-spacing: -0.07em; font-weight: 900"><span class="grad">pactia</span></span></footer>
 </div>
+<script>(function(){var v=document.querySelector(".tl-vp");if(!v)return;var pos=0,dir=1,hold=0,over=0,drag=null,still=matchMedia("(prefers-reduced-motion: reduce)").matches;function rest(ms){hold=performance.now()+ms}function tick(t){var max=v.scrollWidth-v.clientWidth;if(Math.abs(v.scrollLeft-pos)>2){pos=v.scrollLeft;rest(3000)}if(!still&&!drag&&!over&&t>hold&&max>0){pos+=dir*.7;if(pos>=max){pos=max;dir=-1;rest(1500)}else if(pos<=0){pos=0;dir=1;rest(1500)}v.scrollLeft=pos}requestAnimationFrame(tick)}requestAnimationFrame(tick);v.addEventListener("pointerdown",function(e){if(e.pointerType!=="mouse")return rest(3000);drag={x:e.clientX,l:v.scrollLeft};v.setPointerCapture(e.pointerId);v.classList.add("drag")});v.addEventListener("pointermove",function(e){if(drag)v.scrollLeft=pos=drag.l-(e.clientX-drag.x)});function up(){if(!drag)return;drag=null;v.classList.remove("drag");rest(3000)}v.addEventListener("pointerup",up);v.addEventListener("pointercancel",up);v.addEventListener("mouseenter",function(){over=1});v.addEventListener("mouseleave",function(){over=0;rest(1000)})})()</script>
 </body></html>
