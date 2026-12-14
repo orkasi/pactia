@@ -2,14 +2,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { type Deal, api, shortDate, STAGES, totals } from "@/components/client";
+import { type Brand, type Deal, api, shortDate, STAGES, totals } from "@/components/client";
 import { paidItems } from "@/components/income";
 import Skeleton from "@/components/Skeleton";
 
 export default function Brands() {
   const router = useRouter();
-  const [data, setData] = useState<{ brands: any[]; deals: Deal[] } | null>(null);
-  useEffect(() => { Promise.all([api("/api/brands"), api("/api/deals")]).then(([b, d]) => setData({ brands: b.brands, deals: d.deals })); }, []);
+  const [data, setData] = useState<{ brands: Brand[]; deals: Deal[] } | null>(null);
+  useEffect(() => { Promise.all([api<{ brands: Brand[] }>("/api/brands"), api<{ deals: Deal[] }>("/api/deals")]).then(([b, d]) => setData({ brands: b.brands, deals: d.deals })); }, []);
   if (!data) return <Skeleton title="Brands" rows={4} />;
   const rows = data.brands.map((b) => {
     const deals = data.deals.filter((d) => d.brand.id === b.id && d.phase !== "cancelled");

@@ -49,7 +49,7 @@ type Step = { text: string; action?: { label: string; run: () => void }; copy?: 
 
 export default function DealView({ id }: { id: string }) {
   const [d, setD] = useState<Deal | null>(null);
-  const [events, setEvents] = useState<any[]>([]);
+  const [events, setEvents] = useState<{ type: string; created_at: string }[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [signUrl, setSignUrl] = useState<string | null>(null);
   const [link, setLink] = useState({ url: "", kind: "creator_post" });
@@ -59,9 +59,9 @@ export default function DealView({ id }: { id: string }) {
 
   const load = useCallback(async () => {
     try {
-      const deal = await api(`/api/deals/${id}`); setD(deal);
+      const deal = await api<Deal>(`/api/deals/${id}`); setD(deal);
       setRen((r) => ({ ...r, price: r.price || (deal.renewal_cents ? String(deal.renewal_cents / 100) : "") }));
-      setEvents((await api(`/api/deals/${id}/events`)).events);
+      setEvents((await api<{ events: { type: string; created_at: string }[] }>(`/api/deals/${id}/events`)).events);
     } catch (e) { setErr(errorText(e)); }
   }, [id]);
   useEffect(() => { load(); }, [load]);
@@ -76,7 +76,7 @@ export default function DealView({ id }: { id: string }) {
   if (!d) return <Skeleton err={err} rows={4} />;
   const p = phasePill(d.phase, d.days_left);
   const openRenewal = d.renewals.find((r) => r.status === "open");
-  const sendLink = () => run("send", async () => setSignUrl((await api(`/api/deals/${id}/send`, { method: "POST" })).sign_url));
+  const sendLink = () => run("send", async () => setSignUrl((await api<{ sign_url: string }>(`/api/deals/${id}/send`, { method: "POST" })).sign_url));
   const renew = (days: string, price: string) => run("renew", () => api(`/api/deals/${id}/renewals`, { body: { extra_days: Number(days), price_cents: toCents(price) } }));
   const jump = (el: string) => { const t = document.getElementById(el); t?.scrollIntoView({ behavior: "smooth", block: "center" }); t?.querySelector<HTMLElement>("input")?.focus(); };
   const cents = d.renewal_cents;

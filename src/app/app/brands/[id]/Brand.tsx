@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { type Deal, api, errorText, phasePill, shortDate, totals, USAGE_LABEL } from "@/components/client";
+import { type Brand as BrandT, type Deal, api, errorText, phasePill, shortDate, totals, USAGE_LABEL } from "@/components/client";
 import DealCell from "@/components/DealCell";
 import { paidItems } from "@/components/income";
 import Skeleton from "@/components/Skeleton";
@@ -17,19 +17,19 @@ const FIELDS = [
 
 export default function Brand({ id }: { id: string }) {
   const router = useRouter();
-  const [b, setB] = useState<any>(null);
+  const [b, setB] = useState<BrandT | false | null>(null);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [f, setF] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const [br, d] = await Promise.all([api("/api/brands"), api("/api/deals")]);
-    const brand = br.brands.find((x: any) => x.id === id);
+    const [br, d] = await Promise.all([api<{ brands: BrandT[] }>("/api/brands"), api<{ deals: Deal[] }>("/api/deals")]);
+    const brand = br.brands.find((x) => x.id === id);
     setB(brand ?? false);
     if (brand) document.title = `${brand.name} · Pactia`;
     if (brand) setF(Object.fromEntries(FIELDS.map(({ k }) => [k, brand[k] ? (k === "instagram" || k === "tiktok" ? "@" + brand[k] : brand[k]) : ""])));
-    setDeals(d.deals.filter((x: Deal) => x.brand.id === id));
+    setDeals(d.deals.filter((x) => x.brand.id === id));
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
@@ -49,7 +49,7 @@ export default function Brand({ id }: { id: string }) {
   }
 
   async function remove() {
-    if (!confirm(`Delete ${b.name}?`)) return;
+    if (!b || !confirm(`Delete ${b.name}?`)) return;
     try { await api(`/api/brands/${id}`, { method: "DELETE" }); router.push("/app/brands"); } catch (err) { setMsg({ ok: false, text: errorText(err) }); }
   }
 
@@ -105,7 +105,7 @@ export default function Brand({ id }: { id: string }) {
       <div className="card grid">
         <h2>Find your videos</h2>
         <p className="muted" style={{ margin: 0 }}>Look for your content on {b.name}&apos;s pages and in the ad libraries.</p>
-        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>{b.pages.map((p: any) => <a key={p.url} className="btn ghost sm" href={p.url} target="_blank" rel="noreferrer">{p.label} ↗</a>)}</div>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>{b.pages.map((p) => <a key={p.url} className="btn ghost sm" href={p.url} target="_blank" rel="noreferrer">{p.label} ↗</a>)}</div>
       </div>
     </div>
   );

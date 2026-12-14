@@ -8,7 +8,7 @@ import Skeleton from "@/components/Skeleton";
 export default function EditDeal({ id }: { id: string }) {
   const [d, setD] = useState<Deal | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { api(`/api/deals/${id}`).then(setD).catch((e) => setErr(e.message)); }, [id]);
+  useEffect(() => { api<Deal>(`/api/deals/${id}`).then(setD).catch((e) => setErr(e.message)); }, [id]);
   if (!d) return <Skeleton err={err} />;
   const locked = d.status === "signed" || d.status === "cancelled";
   return (

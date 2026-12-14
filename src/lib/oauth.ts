@@ -17,5 +17,5 @@ export async function checkState(state: string | null) {
   if (!state || !expected || state !== expected) throw new Error("state");
 }
 
-export const tokenClaims = (idToken: string | undefined): Record<string, any> =>
+export const tokenClaims = (idToken: string | undefined): Record<string, unknown> =>
   JSON.parse(Buffer.from((idToken || "").split(".")[1] || "", "base64url").toString() || "{}");

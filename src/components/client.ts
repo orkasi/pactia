@@ -1,10 +1,10 @@
 "use client";
 
-import type { Deal } from "@/lib/deals";
+import type { Brand, Deal, Terms } from "@/lib/deals";
 
-export type { Deal };
+export type { Brand, Deal, Terms };
 
-export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await fetch(path, {
     method: opts.method || (opts.body ? "POST" : "GET"),
     headers: opts.body ? { "content-type": "application/json" } : undefined,

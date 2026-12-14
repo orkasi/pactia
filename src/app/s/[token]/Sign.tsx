@@ -1,15 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, errorText, fullDate, money, payTerms, platformList, USAGE_LABEL } from "@/components/client";
+import { type Terms, api, errorText, fullDate, money, payTerms, platformList, USAGE_LABEL } from "@/components/client";
 import Skeleton from "@/components/Skeleton";
+type View = { status: string; terms: Terms; end_date: string; signer_name: string | null; fee_paid: boolean; pay_url: string | null };
 
 export default function Sign({ token }: { token: string }) {
-  const [d, setD] = useState<any>(null);
+  const [d, setD] = useState<View | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [f, setF] = useState({ name: "", email: "", agree: false });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ signed_hash: string; pay_url: string | null } | null>(null);
-  useEffect(() => { api(`/api/public/sign/${token}`).then(setD).catch((e) => setErr(e.message)); }, [token]);
+  useEffect(() => { api<View>(`/api/public/sign/${token}`).then(setD).catch((e) => setErr(e.message)); }, [token]);
   if (err && !d) return <div className="card"><h2>Link not valid</h2><p className="muted">{err}</p></div>;
   if (!d) return <Skeleton head={false} rows={2} />;
   const t = d.terms;
@@ -41,7 +42,7 @@ export default function Sign({ token }: { token: string }) {
           {d.fee_paid && <div className="note ok">The fee is paid.</div>}
         </div>
       ) : (
-        <form className="card form" onSubmit={async (e) => { e.preventDefault(); setErr(null); setBusy(true); try { const r = await api(`/api/public/sign/${token}`, { body: f }); setDone({ signed_hash: r.signed_hash, pay_url: r.pay_url ?? null }); } catch (e) { setErr(errorText(e)); } setBusy(false); }}>
+        <form className="card form" onSubmit={async (e) => { e.preventDefault(); setErr(null); setBusy(true); try { const r = await api<{ signed_hash: string; pay_url?: string | null }>(`/api/public/sign/${token}`, { body: f }); setDone({ signed_hash: r.signed_hash, pay_url: r.pay_url ?? null }); } catch (e) { setErr(errorText(e)); } setBusy(false); }}>
           <label>Your full name<input required minLength={2} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
           <label>Work email<input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
           <label className="full" style={{ display: "flex", gap: 10, alignItems: "center", color: "var(--ink)", fontWeight: 500 }}>

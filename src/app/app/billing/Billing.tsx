@@ -4,12 +4,12 @@ import { api, errorText } from "@/components/client";
 import Skeleton from "@/components/Skeleton";
 
 export default function Billing({ upgraded }: { upgraded: boolean }) {
-  const [me, setMe] = useState<any>(null);
+  const [me, setMe] = useState<{ plan: string; payments: "live" | "test" | "mock"; subscribed: boolean } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [period, setPeriod] = useState<"year" | "month">("year");
-  useEffect(() => { api("/api/me").then(setMe); }, []);
+  useEffect(() => { api<NonNullable<typeof me>>("/api/me").then(setMe); }, []);
   async function go(path: string, b?: unknown) {
-    try { const r = await api(path, { method: "POST", body: b }); if (r.url) location.href = r.url; } catch (e) { setErr(errorText(e)); }
+    try { const r = await api<{ url?: string }>(path, { method: "POST", body: b }); if (r.url) location.href = r.url; } catch (e) { setErr(errorText(e)); }
   }
   if (!me) return <Skeleton head={false} rows={2} />;
   return (

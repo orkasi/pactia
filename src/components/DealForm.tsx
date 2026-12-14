@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { type Deal, api, CURRENCIES, errorText, PLATFORM_LABEL, toCents, today } from "@/components/client";
+import { type Brand, type Deal, api, CURRENCIES, errorText, PLATFORM_LABEL, toCents, today } from "@/components/client";
 
 const PLATFORMS = Object.keys(PLATFORM_LABEL);
 const cents = (c: number | null | undefined) => (c == null ? "" : String(c / 100));
@@ -13,6 +13,7 @@ const fields = (deal?: Deal) => ({
   fee: cents(deal?.fee_cents || null), renewal: cents(deal?.renewal_cents), currency: deal?.currency ?? "usd", remind_days: String(deal?.remind_days ?? 7),
   pay_method: deal?.pay_method ?? "card", pay_details: deal?.pay_details ?? "", pay_within_days: String(deal?.pay_within_days ?? 30), notes: deal?.notes ?? "",
 });
+type Fields = ReturnType<typeof fields>;
 
 export default function DealForm({ deal }: { deal?: Deal }) {
   const router = useRouter();
@@ -23,15 +24,15 @@ export default function DealForm({ deal }: { deal?: Deal }) {
   const [busy, setBusy] = useState(false);
   const cur = f.currency.toUpperCase();
 
-  const set = (k: string, v: any) => setF((x) => ({ ...x, [k]: v }));
+  const set = <K extends keyof Fields>(k: K, v: Fields[K]) => setF((x) => ({ ...x, [k]: v }));
   useEffect(() => {
     if (!deal) {
       const q = new URLSearchParams(location.search), from = q.get("from"), pre = q.get("brand");
       set("start_date", today());
       if (pre) set("brand_id", pre);
-      if (from) api(`/api/deals/${from}`).then((src) => setF({ ...fields(src), start_date: today() })).catch(() => {});
+      if (from) api<Deal>(`/api/deals/${from}`).then((src) => setF({ ...fields(src), start_date: today() })).catch(() => {});
     }
-    api<{ brands: any[] }>("/api/brands").then((r) => setBrands(r.brands));
+    api<{ brands: Brand[] }>("/api/brands").then((r) => setBrands(r.brands));
   }, [deal]);
 
   async function submit(e: React.FormEvent) {

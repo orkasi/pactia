@@ -114,6 +114,15 @@ export function brandPageLinks(b: { name: string; instagram: string | null; tikt
   return out;
 }
 
+type BrandRow = { id: string; name: string; contact_email: string | null; instagram: string | null; tiktok: string | null; website: string | null };
+
+export function listBrands(user: User) {
+  const rows = db.prepare(`SELECT id, name, contact_email, instagram, tiktok, website FROM brands WHERE user_id = ? ORDER BY name`).all(user.id) as BrandRow[];
+  return rows.map((b) => ({ ...b, pages: brandPageLinks(b) }));
+}
+
+export type Brand = ReturnType<typeof listBrands>[number];
+
 export function activeDealCount(userId: string): number {
   return (db.prepare(`SELECT COUNT(*) n FROM deals WHERE user_id = ? AND status != 'cancelled' AND sample = 0`).get(userId) as { n: number }).n;
 }
@@ -241,11 +250,13 @@ export function sendDeal(user: User, dealId: string) {
 export function termsSnapshot(d: DealRow, brandName: string, creatorName: string | null) {
   return {
     creator: creatorName, brand: brandName, title: d.title, usage_type: d.usage_type,
-    platforms: JSON.parse(d.platforms), start_date: d.start_date, usage_days: d.usage_days,
+    platforms: JSON.parse(d.platforms) as string[], start_date: d.start_date, usage_days: d.usage_days,
     fee_cents: d.fee_cents, renewal_cents: d.renewal_cents, currency: d.currency, notes: d.notes,
     payment: d.fee_cents > 0 && d.pay_method ? { method: d.pay_method, details: d.pay_details, within_days: d.pay_within_days } : null,
   };
 }
+
+export type Terms = ReturnType<typeof termsSnapshot>;
 
 export function markOpened(dealId: string, viewerId?: string | null) {
   const r = db.prepare(`UPDATE deals SET opened_at = ? WHERE id = ? AND status = 'sent' AND opened_at IS NULL AND user_id IS NOT ?`).run(now(), dealId, viewerId ?? null);
@@ -256,7 +267,7 @@ export function dealBySignToken(t: string) {
   const d = db.prepare(`SELECT d.*, b.name brand_name FROM deals d JOIN brands b ON b.id = d.brand_id WHERE d.sign_token_hash = ?`).get(sha256(t)) as DealRow | undefined;
   if (!d) throw new NotFound("This link is not valid any more.");
   const creator = db.prepare(`SELECT name, email FROM users WHERE id = ?`).get(d.user_id) as { name: string | null; email: string | null };
-  const terms = d.signed_snapshot ? JSON.parse(d.signed_snapshot).terms : termsSnapshot(d, d.brand_name!, creator.name);
+  const terms = d.signed_snapshot ? (JSON.parse(d.signed_snapshot).terms as Terms) : termsSnapshot(d, d.brand_name!, creator.name);
   return { deal: d, creatorName: creator.name, terms, timeline: dealTimeline(d) };
 }
 
