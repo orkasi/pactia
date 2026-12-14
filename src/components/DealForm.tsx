@@ -2,41 +2,47 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, toCents, today } from "@/components/client";
+import { api, CURRENCIES, toCents, today } from "@/components/client";
 
 const PLATFORMS = ["instagram", "tiktok", "youtube", "facebook"];
+const cents = (c: number | null | undefined) => (c == null ? "" : String(c / 100));
 
-export default function NewDeal() {
+export default function DealForm({ deal }: { deal?: any }) {
   const router = useRouter();
   const [brands, setBrands] = useState<{ id: string; name: string }[]>([]);
-  const [f, setF] = useState({
-    brand_id: "", brand_name: "", instagram: "", tiktok: "", contact_email: "",
-    title: "", usage_type: "paid_ads", platforms: ["instagram"] as string[],
-    start_date: new Date().toISOString().slice(0, 10), usage_days: "30", fee: "", renewal: "", remind_days: "7",
-    pay_method: "card", pay_details: "", pay_within_days: "30",
-  });
+  const [f, setF] = useState(() => ({
+    brand_id: deal?.brand.id ?? "", brand_name: "", instagram: "", tiktok: "", contact_email: "",
+    title: deal?.title ?? "", usage_type: deal?.usage_type ?? "paid_ads", platforms: (deal?.platforms ?? ["instagram"]) as string[],
+    start_date: deal?.start_date ?? new Date().toISOString().slice(0, 10), usage_days: String(deal?.usage_days ?? 30),
+    fee: cents(deal?.fee_cents || null), renewal: cents(deal?.renewal_cents), currency: deal?.currency ?? "usd", remind_days: String(deal?.remind_days ?? 7),
+    pay_method: deal?.pay_method ?? "card", pay_details: deal?.pay_details ?? "", pay_within_days: String(deal?.pay_within_days ?? 30), notes: deal?.notes ?? "",
+  }));
   const [err, setErr] = useState<string | null>(null);
   const [limit, setLimit] = useState(false);
   const [busy, setBusy] = useState(false);
+  const cur = f.currency.toUpperCase();
 
   const set = (k: string, v: any) => setF((x) => ({ ...x, [k]: v }));
   useEffect(() => {
-    set("start_date", today());
+    if (!deal) set("start_date", today());
     api<{ brands: any[] }>("/api/brands").then((r) => setBrands(r.brands));
-  }, []);
+  }, [deal]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(null); setBusy(true);
+    const fee = toCents(f.fee) ?? 0;
+    const terms = {
+      title: f.title, usage_type: f.usage_type, platforms: f.platforms, start_date: f.start_date, currency: f.currency,
+      usage_days: Number(f.usage_days), fee_cents: fee, renewal_cents: toCents(f.renewal) ?? null, remind_days: Number(f.remind_days), notes: f.notes.trim() || null,
+      ...(fee ? { pay_method: f.pay_method, pay_details: f.pay_method === "card" ? null : f.pay_details, pay_within_days: Number(f.pay_within_days) } : { pay_method: null, pay_details: null, pay_within_days: null }),
+    };
     try {
-      const deal = await api<{ id: string }>("/api/deals", {
-        body: {
-          ...(f.brand_id ? { brand_id: f.brand_id } : { brand: { name: f.brand_name, instagram: f.instagram || null, tiktok: f.tiktok || null, contact_email: f.contact_email || null } }),
-          title: f.title, usage_type: f.usage_type, platforms: f.platforms, start_date: f.start_date,
-          usage_days: Number(f.usage_days), fee_cents: toCents(f.fee) ?? 0, renewal_cents: toCents(f.renewal) ?? null, remind_days: Number(f.remind_days),
-          ...(toCents(f.fee) ? { pay_method: f.pay_method, pay_details: f.pay_method === "card" ? null : f.pay_details, pay_within_days: Number(f.pay_within_days) } : {}),
-        },
-      });
-      router.push(`/app/deals/${deal.id}`);
+      const saved = deal
+        ? await api<{ id: string }>(`/api/deals/${deal.id}`, { method: "PATCH", body: { ...terms, brand_id: f.brand_id } })
+        : await api<{ id: string }>("/api/deals", {
+            body: { ...terms, ...(f.brand_id ? { brand_id: f.brand_id } : { brand: { name: f.brand_name, instagram: f.instagram || null, tiktok: f.tiktok || null, contact_email: f.contact_email || null } }) },
+          });
+      router.push(`/app/deals/${saved.id}`);
     } catch (e: any) {
       setErr(e.data?.issues?.map((i: any) => `${i.path}: ${i.message}`).join(", ") || e.message);
       setLimit(e.status === 402);
@@ -46,9 +52,10 @@ export default function NewDeal() {
 
   return (
     <form className="card form" onSubmit={submit}>
+      {deal?.status === "sent" && <div className="note full">Saving makes a new signing link. The old one stops working.</div>}
       <label className="full">Brand
         <select value={f.brand_id} onChange={(e) => set("brand_id", e.target.value)}>
-          <option value="">New brand</option>
+          {!deal && <option value="">New brand</option>}
           {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
       </label>
@@ -75,8 +82,13 @@ export default function NewDeal() {
       </label>
       <label>Usage starts<input type="date" required value={f.start_date} onChange={(e) => set("start_date", e.target.value)} /></label>
       <label>For how many days<input type="number" min={1} required value={f.usage_days} onChange={(e) => set("usage_days", e.target.value)} /></label>
-      <label>Fee (USD)<input inputMode="decimal" value={f.fee} onChange={(e) => set("fee", e.target.value)} placeholder="400" /></label>
-      <label>Price for 30 more days (USD)<input inputMode="decimal" value={f.renewal} onChange={(e) => set("renewal", e.target.value)} placeholder="150" /></label>
+      <label>Fee ({cur})
+        <div className="money">
+          <input inputMode="decimal" value={f.fee} onChange={(e) => set("fee", e.target.value)} placeholder="400" />
+          <select value={f.currency} onChange={(e) => set("currency", e.target.value)} aria-label="Currency">{CURRENCIES.map((c) => <option key={c} value={c}>{c.toUpperCase()}</option>)}</select>
+        </div>
+      </label>
+      <label>Price for 30 more days ({cur})<input inputMode="decimal" value={f.renewal} onChange={(e) => set("renewal", e.target.value)} placeholder="150" /></label>
       {!!toCents(f.fee) && <>
         <label>How the brand pays you
           <select value={f.pay_method} onChange={(e) => set("pay_method", e.target.value)}>
@@ -92,8 +104,9 @@ export default function NewDeal() {
         )}
       </>}
       <label>Remind me this many days before the end<input type="number" min={0} max={90} value={f.remind_days} onChange={(e) => set("remind_days", e.target.value)} /></label>
+      <label className="full">Anything else the brand agrees to<textarea rows={2} maxLength={2000} value={f.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Optional. For example: no edits to the voiceover, credit @you in the caption." /></label>
       {err && <div className="err full">{err} {limit && <Link href="/app/billing">See Pro</Link>}</div>}
-      <div className="full row"><button className="btn acc" disabled={busy}>Save deal</button><Link className="btn ghost" href="/app">Cancel</Link></div>
+      <div className="full row"><button className="btn acc" disabled={busy}>{deal ? "Save changes" : "Save deal"}</button><Link className="btn ghost" href={deal ? `/app/deals/${deal.id}` : "/app"}>Cancel</Link></div>
     </form>
   );
 }

@@ -94,7 +94,9 @@ input,select,textarea{font:15px Inter,sans-serif;padding:11px 13px;border-radius
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
 .form{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:820px}
 .form .full{grid-column:1/-1}
+.money{display:grid;grid-template-columns:1fr 88px;gap:8px}
 .err{color:var(--bad);font-size:14px}
+.exports{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px}.exports a{color:var(--soft);text-underline-offset:3px}.exports a:hover{color:var(--ink)}
 .note{padding:12px 14px;border-radius:14px;background:#efe9ff;font-size:14px}
 .copy{display:flex;gap:8px}.copy input{flex:1;font-size:13px;min-width:0}
 .copy.multi{flex-wrap:wrap}.copy.multi input{flex:1 1 200px}

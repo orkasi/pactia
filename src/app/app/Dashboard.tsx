@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, money, shortDate, STAGES, USAGE_LABEL } from "@/components/client";
+import { api, money, shortDate, STAGES, totals, USAGE_LABEL } from "@/components/client";
 import DealCell from "@/components/DealCell";
 
 type Me = { email: string | null; name: string | null; plan: string; deals_used: number; deal_limit: number | null; payments: string };
@@ -103,7 +103,7 @@ export default function Dashboard() {
   const count = (key: string) => (deals || []).filter((d) => key === "all" ? d.phase !== "cancelled" : group(d) === key).length;
   const hasSample = (deals || []).some((d) => d.sample);
   const shown = (deals || []).filter((d) => (filter === "all" || group(d) === filter) && `${d.brand.name} ${d.title}`.toLowerCase().includes(q.trim().toLowerCase())).sort(byEnd);
-  const renewable = (deals || []).filter((d) => d.phase === "ending" || (d.phase === "ended" && d.days_left > -31)).reduce((n, d) => n + (d.renewal_cents || 0), 0);
+  const renewable = totals((deals || []).filter((d) => d.phase === "ending" || (d.phase === "ended" && d.days_left > -31)).map((d) => ({ price_cents: d.renewal_cents || 0, currency: d.currency })));
   const title = deals === null ? "" : needs.length ? `${needs.length} deal${needs.length === 1 ? " needs" : "s need"} you` : deals.length ? "Your deals" : "Add your first deal";
 
   async function sendLink(e: React.FormEvent) {
@@ -117,7 +117,7 @@ export default function Dashboard() {
   return (
     <>
       <div className="page-head">
-        <div><span className="eyebrow">{today}</span><h1>{title || " "}</h1>{renewable > 0 && <div className="muted">{money(renewable)} you can renew this month</div>}</div>
+        <div><span className="eyebrow">{today}</span><h1>{title || " "}</h1>{renewable && <div className="muted">{renewable} you can renew this month</div>}</div>
         <Link className="btn" href="/app/deals/new">+ Add deal</Link>
       </div>
 
@@ -174,6 +174,10 @@ export default function Dashboard() {
                 {shown.length === 0 && <tr><td colSpan={5} className="muted">No deals match.</td></tr>}
               </tbody>
             </table>
+          </div>
+          <div className="exports">
+            <a href="/api/deals/calendar" download>Add end dates to your calendar</a>
+            <a href="/api/deals/export" download>Download as CSV</a>
           </div>
         </section>
       )}

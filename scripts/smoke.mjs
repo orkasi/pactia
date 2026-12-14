@@ -44,6 +44,16 @@ if (r.data.url.includes("/mock-checkout")) {
 }
 r = await call(`/api/deals/${deal.id}/links`, { body: { url: "https://example.com/definitely-missing-page-404", kind: "creator_post" } });
 ok(r.status === 200 && r.data.links.length === 1, `link added (${r.data.links[0]?.state})`);
+r = await call("/api/deals/calendar"); ok(r.status === 200 && r.headers.get("content-type").startsWith("text/calendar") && r.data.includes("SUMMARY:Rights end: Glow Labs") && r.data.includes("TRIGGER:-P7D"), "calendar file");
+r = await call("/api/deals/export"); ok(r.status === 200 && r.data.split("\r\n")[1].startsWith("Glow Labs,Serum launch videos,Paid ads"), "csv export");
+r = await call("/api/deals", { body: { brand: { name: "=Draft Co" }, title: "Teaser, cut 2", usage_type: "organic", start_date: start, usage_days: 30, currency: "eur", fee_cents: 20000, pay_method: "transfer", pay_details: "IBAN" } });
+const draft = r.data; ok(draft.currency === "eur", "deal in euros");
+r = await call(`/api/deals/${draft.id}/send`, { method: "POST" }); const oldSign = r.data.sign_url.split("/s/")[1];
+r = await call(`/api/deals/${draft.id}`, { method: "PATCH", body: { title: "Teaser, cut 3", usage_days: 60, notes: "Credit the creator", fee_cents: 0, pay_method: null, pay_details: null, pay_within_days: null } });
+ok(r.status === 200 && r.data.title === "Teaser, cut 3" && r.data.usage_days === 60 && r.data.status === "draft" && r.data.pay_method === null, "edit unsigned terms");
+r = await call(`/api/public/sign/${oldSign}`, { jar: false }); ok(r.status === 404, "old signing link stops after an edit");
+r = await call("/api/deals/export"); ok(r.data.includes("'=Draft Co") && r.data.includes('"Teaser, cut 3"'), "csv escapes cells");
+r = await call(`/api/deals/${draft.id}`, { method: "DELETE" }); ok(r.status === 200, "delete draft");
 for (let i = 0; i < 2; i++) await call("/api/deals", { body: { brand: { name: `B${i}` }, title: "x", usage_type: "organic", start_date: start, usage_days: 30 } });
 r = await call("/api/deals", { body: { brand: { name: "B3" }, title: "x", usage_type: "organic", start_date: start, usage_days: 30 } }); ok(r.status === 402, "free plan limit");
 r = await call("/api/deals"); ok(r.data.deals[0].brand.name === "Glow Labs" || r.data.deals.length === 3, "list deals");

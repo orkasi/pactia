@@ -57,6 +57,8 @@ export function phasePill(phase: string, daysLeft: number) {
   }
 }
 
+export const CURRENCIES = ["usd", "eur", "gbp", "cad", "aud", "try", "chf", "sek", "nok", "dkk", "pln", "nzd"];
+
 export const PAY_LABEL: Record<string, string> = { card: "By card through Pactia", transfer: "By bank transfer", other: "Another way" };
 
 export function payTerms(p: { method: string; within_days: number | null } | null) {

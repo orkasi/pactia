@@ -153,7 +153,7 @@ function serializeDeal(d: DealRow) {
   };
   const links = db.prepare(`SELECT id, url, kind, platform, state, title, last_checked_at, went_live_at, removed_at FROM deal_links WHERE deal_id = ? ORDER BY created_at`).all(d.id) as { kind: string; state: string }[];
   const timeline = dealTimeline(d);
-  const renewals = (db.prepare(`SELECT id, extra_days, price_cents, currency, status, paid_at, created_at, url_token FROM renewals WHERE deal_id = ? ORDER BY created_at DESC`).all(d.id) as { status: string; url_token: string | null }[])
+  const renewals = (db.prepare(`SELECT id, extra_days, price_cents, currency, status, paid_at, created_at, url_token FROM renewals WHERE deal_id = ? ORDER BY created_at DESC`).all(d.id) as { id: string; extra_days: number; price_cents: number; currency: string; status: string; paid_at: string | null; created_at: string; url_token: string | null }[])
     .map(({ url_token, ...r }) => ({ ...r, renewal_url: r.status === "open" && url_token ? `${config.appUrl}/r/${url_token}` : null }));
   return {
     id: d.id, title: d.title, usage_type: d.usage_type, platforms: JSON.parse(d.platforms),
@@ -199,7 +199,9 @@ export function updateDeal(user: User, dealId: string, raw: unknown) {
   if (d.status === "cancelled") throw new BadRequest("This deal is cancelled.");
   if (d.status === "signed" && keys.some((k) => k !== "notes" && k !== "remind_days")) throw new BadRequest("Signed terms can't change. Send a renewal instead.");
   if (patch.brand_id) brandOwned(user.id, patch.brand_id);
-  if (needsDetails(patch.pay_method ?? d.pay_method, patch.pay_details !== undefined ? patch.pay_details : d.pay_details)) throw new BadRequest("Add how the brand should pay you, for example your bank details.");
+  const pick = <K extends keyof typeof patch & keyof DealRow>(k: K) => (patch[k] !== undefined ? patch[k] : d[k]);
+  if ((patch.fee_cents ?? d.fee_cents) === 0) Object.assign(patch, { pay_method: null, pay_details: null, pay_within_days: null });
+  else if (needsDetails(pick("pay_method") as string | null, pick("pay_details") as string | null)) throw new BadRequest("Add how the brand should pay you, for example your bank details.");
   const fields = Object.entries(patch).filter(([, v]) => v !== undefined);
   if (!fields.length) return serializeDeal(d);
   const sets = fields.map(([k]) => `${k} = ?`).join(", ");

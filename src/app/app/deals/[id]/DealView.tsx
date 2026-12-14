@@ -113,7 +113,8 @@ export default function DealView({ id }: { id: string }) {
           <p style={{ margin: 0 }}>Signed by {d.signer_name} on {d.signed_at?.slice(0, 10)}. <Link href={`/app/deals/${id}/proof`}>See the signed copy</Link></p>
         ) : d.status === "cancelled" ? <p className="muted" style={{ margin: 0 }}>This deal is cancelled.</p> : (
           <>
-            <p className="muted" style={{ margin: 0 }}>{d.status === "sent" ? "Not signed yet." : "Not sent yet."}</p>
+            <p className="muted" style={{ margin: 0 }}>{d.status === "sent" ? "Not signed yet." : "Not sent yet."} You can still change the terms.</p>
+            <div><Link className="btn ghost sm" href={`/app/deals/${id}/edit`}>Edit terms</Link></div>
           </>
         )}
       </div>
@@ -169,7 +170,7 @@ export default function DealView({ id }: { id: string }) {
           {d.renewals.filter((r: any) => r.status === "paid").map((r: any) => <div key={r.id} className="pill ok">Paid {money(r.price_cents, r.currency)} for {r.extra_days} more days</div>)}
           <form className="row" onSubmit={(e) => { e.preventDefault(); renew(ren.days, ren.price); }}>
             <label>Extra days<input type="number" min={1} value={ren.days} onChange={(e) => setRen({ ...ren, days: e.target.value })} style={{ width: 110 }} /></label>
-            <label>Price (USD)<input inputMode="decimal" required value={ren.price} onChange={(e) => setRen({ ...ren, price: e.target.value })} style={{ width: 130 }} /></label>
+            <label>Price ({d.currency.toUpperCase()})<input inputMode="decimal" required value={ren.price} onChange={(e) => setRen({ ...ren, price: e.target.value })} style={{ width: 130 }} /></label>
             <button className="btn" style={{ alignSelf: "end" }} disabled={busy === "renew"}>{openRenewal ? "Make a new offer" : "Create renewal link"}</button>
           </form>
         </div>
