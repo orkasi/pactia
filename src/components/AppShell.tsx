@@ -23,6 +23,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const nav = [
     { href: "/app", label: "Deals", on: path === "/app" || (path.startsWith("/app/deals/") && path !== "/app/deals/new") },
     { href: "/app/renewals", label: "Renewals", on: path === "/app/renewals", count: me?.open_renewals },
+    { href: "/app/brands", label: "Brands", on: path.startsWith("/app/brands") },
     { href: "/app/income", label: "Income", on: path === "/app/income" },
     { href: "/app/deals/new", label: "Add a deal", on: path === "/app/deals/new" },
     { href: "/app/billing", label: "Plans", on: path === "/app/billing" },

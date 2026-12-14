@@ -25,6 +25,25 @@ const EVENT_LABEL: Record<string, string> = {
   "fee.paid_twice": "Fee paid twice, refund one", "renewal.paid_closed": "Closed renewal paid, refund it",
 };
 
+function Timeline({ d }: { d: any }) {
+  if (d.status !== "signed" || d.phase === "cancelled") return null;
+  const total = Math.max(1, d.total_days);
+  const done = Math.min(1, Math.max(0, (total - d.days_left) / total));
+  const base = Math.min(1, d.usage_days / total);
+  const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
+  return (
+    <div className="tl" aria-label={`Day ${Math.min(total, total - d.days_left)} of ${total}`}>
+      <div className="tl-track">
+        <span className="tl-base" style={{ width: pct(base) }} />
+        {d.extra_days > 0 && <span className="tl-extra" style={{ left: pct(base), width: pct(1 - base) }} />}
+        <span className="tl-done" style={{ width: pct(done) }} />
+        {d.phase !== "ended" && d.phase !== "not_started" && <span className="tl-now" style={{ left: pct(done) }}><em>Today</em></span>}
+      </div>
+      <div className="tl-legend"><span>{fullDate(d.start_date)}</span>{d.extra_days > 0 && <span className="tl-key">Renewed +{d.extra_days} days</span>}<span>{fullDate(d.end_date)}</span></div>
+    </div>
+  );
+}
+
 type Step = { text: string; action?: { label: string; run: () => void }; copy?: string | null };
 
 export default function DealView({ id }: { id: string }) {
@@ -85,7 +104,7 @@ export default function DealView({ id }: { id: string }) {
   return (
     <div className="grid" style={{ gap: 18 }}>
       <div className="page-head">
-        <div><Link href="/app" className="eyebrow" style={{ textDecoration: "none" }}>← All deals</Link><h1>{d.brand.name}</h1><div className="muted">{USAGE_LABEL[d.usage_type]} · {d.title}</div></div>
+        <div><Link href="/app" className="eyebrow" style={{ textDecoration: "none" }}>← All deals</Link><h1><Link href={`/app/brands/${d.brand.id}`} className="h-link">{d.brand.name}</Link></h1><div className="muted">{USAGE_LABEL[d.usage_type]} · {d.title}</div></div>
         <span className={p.cls} style={{ fontSize: 14 }}>{p.text}</span>
       </div>
       {err && <div className="err">{err}</div>}
@@ -105,6 +124,7 @@ export default function DealView({ id }: { id: string }) {
           <div><div className="muted" style={{ fontSize: 13 }}>Fee</div><b>{money(d.fee_cents, d.currency) || "None"}</b></div>
           <div><div className="muted" style={{ fontSize: 13 }}>Platforms</div><b>{d.platforms.join(", ") || "Any"}</b></div>
         </div>
+        <Timeline d={d} />
       </div>
 
       <div className="card grid">

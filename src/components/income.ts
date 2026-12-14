@@ -2,6 +2,11 @@ export type Entry = { month: string; currency: string; fee: number; renewal: num
 
 const feeDate = (d: any): string | null => d.fee_paid_at ?? (d.status === "signed" && !d.pay_method ? d.signed_at : null);
 
+export const paidItems = (d: any) => [
+  ...(feeDate(d) && d.fee_cents ? [{ price_cents: d.fee_cents, currency: d.currency }] : []),
+  ...d.renewals.filter((r: any) => r.status === "paid").map((r: any) => ({ price_cents: r.price_cents, currency: r.currency })),
+];
+
 export const unpaid = (deals: any[]) =>
   deals.filter((d) => d.status === "signed" && d.fee_cents > 0 && d.pay_method && !d.fee_paid_at);
 

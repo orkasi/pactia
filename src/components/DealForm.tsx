@@ -24,7 +24,7 @@ export default function DealForm({ deal }: { deal?: any }) {
 
   const set = (k: string, v: any) => setF((x) => ({ ...x, [k]: v }));
   useEffect(() => {
-    if (!deal) set("start_date", today());
+    if (!deal) { set("start_date", today()); const pre = new URLSearchParams(location.search).get("brand"); if (pre) set("brand_id", pre); }
     api<{ brands: any[] }>("/api/brands").then((r) => setBrands(r.brands));
   }, [deal]);
 
