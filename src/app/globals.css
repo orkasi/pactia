@@ -149,7 +149,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-off
   .t th,.t td{padding:10px 8px}.t th:first-child,.t td:first-child{padding-left:12px}
   .sm-hide-24 :is(th,td):is(:nth-child(2),:nth-child(4)),.sm-hide-2 :is(th,td):nth-child(2),.sm-hide-23 :is(th,td):is(:nth-child(2),:nth-child(3)){display:none}
 }
-@media print{.side-nav,.no-print{display:none!important}.shell,.panel{padding:0;background:none;box-shadow:none}}
+@media print{.side-nav,.panel-top,.pub-foot,.no-print{display:none!important}body,.shell{min-height:0}.wrap{padding:0}.shell,.panel{display:block;padding:0;background:none;box-shadow:none}}
 .row-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 .sample-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-radius:12px;background:var(--line2);font-size:14px}
 button.link{appearance:none;border:0;background:none;padding:0;font:inherit;color:var(--ink);text-decoration:underline;cursor:pointer}
