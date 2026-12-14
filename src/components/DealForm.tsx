@@ -9,7 +9,7 @@ const cents = (c: number | null | undefined) => (c == null ? "" : String(c / 100
 const fields = (deal?: Deal) => ({
   brand_id: deal?.brand.id ?? "", brand_name: "", instagram: "", tiktok: "", contact_email: "",
   title: deal?.title ?? "", usage_type: deal?.usage_type ?? "paid_ads", platforms: deal?.platforms ?? ["instagram"],
-  start_date: deal?.start_date ?? new Date().toISOString().slice(0, 10), usage_days: String(deal?.usage_days ?? 30),
+  start_date: deal?.start_date ?? today(), usage_days: String(deal?.usage_days ?? 30),
   fee: cents(deal?.fee_cents || null), renewal: cents(deal?.renewal_cents), currency: deal?.currency ?? "usd", remind_days: String(deal?.remind_days ?? 7),
   pay_method: deal?.pay_method ?? "card", pay_details: deal?.pay_details ?? "", pay_within_days: String(deal?.pay_within_days ?? 30), notes: deal?.notes ?? "",
 });

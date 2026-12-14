@@ -137,6 +137,9 @@ const MIGRATIONS: string[] = [
   ALTER TABLE deals ADD COLUMN fee_checkout_session_id TEXT;
   CREATE UNIQUE INDEX deals_pay_token ON deals(pay_token);
   `,
+  `
+  ALTER TABLE users ADD COLUMN tz TEXT;
+  `,
 ];
 
 function open(): Database.Database {

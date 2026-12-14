@@ -13,27 +13,36 @@ export type User = {
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   pro_until: string | null;
+  tz: string | null;
   created_at: string;
 };
 
 export class AuthError extends Error {}
 
+function validTz(v?: string): string | null {
+  if (!v || v.length > 64) return null;
+  try { new Intl.DateTimeFormat("en", { timeZone: v }); return v; } catch { return null; }
+}
+
 export async function currentUser(): Promise<User> {
-  const sid = (await cookies()).get(SESSION_COOKIE)?.value;
+  const jar = await cookies();
+  const sid = jar.get(SESSION_COOKIE)?.value;
   if (!sid || sid.length < 20) throw new AuthError("No session");
   const hash = sha256(sid);
 
   const found = db
     .prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`)
     .get(hash) as User | undefined;
+  const tz = validTz(jar.get("tz")?.value);
   if (found) {
     db.prepare(`UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?`).run(now(), hash);
+    if (tz && tz !== found.tz) db.prepare(`UPDATE users SET tz = ? WHERE id = ?`).run(tz, found.id);
     return found;
   }
 
   const userId = id("usr");
   db.transaction(() => {
-    db.prepare(`INSERT INTO users (id) VALUES (?)`).run(userId);
+    db.prepare(`INSERT INTO users (id, tz) VALUES (?, ?)`).run(userId, tz);
     db.prepare(`INSERT INTO sessions (token_hash, user_id) VALUES (?, ?)`).run(hash, userId);
   })();
   return db.prepare(`SELECT * FROM users WHERE id = ?`).get(userId) as User;

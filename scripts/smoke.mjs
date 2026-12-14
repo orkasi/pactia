@@ -1,9 +1,9 @@
 const base = process.argv[2] || "http://localhost:3000";
 let cookie = "";
-async function call(path, { method, body, jar = true } = {}) {
+async function call(path, { method, body, jar = true, tz } = {}) {
   const res = await fetch(base + path, {
     method: method || (body ? "POST" : "GET"),
-    headers: { ...(body ? { "content-type": "application/json" } : {}), ...(jar && cookie ? { cookie } : {}) },
+    headers: { ...(body ? { "content-type": "application/json" } : {}), ...(jar && cookie ? { cookie: tz ? `${cookie}; tz=${tz}` : cookie } : {}) },
     body: body ? JSON.stringify(body) : undefined, redirect: "manual",
   });
   const set = res.headers.get("set-cookie");
@@ -27,6 +27,8 @@ const signTok = r.data.sign_url.split("/s/")[1];
 r = await call(`/api/public/sign/${signTok}`, { jar: false }); ok(r.status === 200 && r.data.terms.brand === "Glow Labs", "brand opens terms without a session");
 r = await call(`/api/public/sign/${signTok}`, { jar: false, body: { name: "Brand Person", email: "brand@example.com", agree: true } }); ok(r.status === 200 && r.data.signed_hash, "brand signs");
 r = await call(`/api/deals/${deal.id}`); ok(r.data.status === "signed" && r.data.phase === "ending" && r.data.days_left === 5, `deal ending (${r.data.days_left} days left)`);
+const shift = (tz) => (Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(new Date().toLocaleDateString("en-CA", { timeZone: tz }))) / 86400000;
+for (const tz of ["Pacific/Kiritimati", "Pacific/Pago_Pago", "UTC"]) { r = await call(`/api/deals/${deal.id}`, { tz }); ok(r.data.days_left === 5 + shift(tz), `days left in ${tz} (${r.data.days_left})`); }
 r = await call(`/api/deals/${deal.id}`, { method: "PATCH", body: { fee_cents: 1 } }); ok(r.status === 400, "signed terms are frozen");
 r = await call(`/api/deals/${deal.id}/renewals`, { body: { extra_days: 30, price_cents: 15000 } }); ok(r.status === 200 && r.data.renewal_url.includes("/r/"), "renewal link");
 const renTok = r.data.renewal_url.split("/r/")[1];

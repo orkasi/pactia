@@ -61,11 +61,14 @@ export type DealRow = {
 
 const DAY = 86_400_000;
 
-function todayISO(d = new Date()): string {
-  return d.toISOString().slice(0, 10);
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+export function userToday(userId: string): string {
+  const tz = (db.prepare(`SELECT tz FROM users WHERE id = ?`).get(userId) as { tz: string | null } | undefined)?.tz;
+  return tz ? new Date().toLocaleDateString("en-CA", { timeZone: tz }) : iso(new Date());
 }
 
-export function dealTimeline(deal: DealRow, today = todayISO()) {
+export function dealTimeline(deal: DealRow, today = userToday(deal.user_id)) {
   const paid = db.prepare(`SELECT extra_days, paid_at FROM renewals WHERE deal_id = ? AND status = 'paid' ORDER BY paid_at`).all(deal.id) as { extra_days: number; paid_at: string }[];
   const start = Date.parse(deal.start_date + "T00:00:00Z");
   let endMs = start + deal.usage_days * DAY;
@@ -81,7 +84,7 @@ export function dealTimeline(deal: DealRow, today = todayISO()) {
   else if (daysLeft <= 0) phase = "ended";
   else if (daysLeft <= deal.remind_days) phase = "ending";
   else phase = "active";
-  return { end_date: todayISO(end), days_left: daysLeft, extra_days: extra, total_days: totalDays, phase };
+  return { end_date: iso(end), days_left: daysLeft, extra_days: extra, total_days: totalDays, phase };
 }
 
 function brandOwned(userId: string, brandId: string) {
@@ -187,12 +190,12 @@ export function feeState(d: DealRow) {
   return {
     pay_method: d.pay_method, pay_details: d.pay_details, pay_within_days: d.pay_within_days,
     fee_due_date: due, fee_paid_at: d.fee_paid_at, fee_paid_via: d.fee_paid_via,
-    fee_late: owed && !!due && due < todayISO(),
+    fee_late: owed && !!due && due < userToday(d.user_id),
     pay_url: owed && d.pay_method === "card" && d.pay_token ? `${config.appUrl}/p/${d.pay_token}` : null,
   };
 }
 
-const addDays = (iso: string, n: number) => todayISO(new Date(Date.parse(iso + "T00:00:00Z") + n * DAY));
+const addDays = (day: string, n: number) => iso(new Date(Date.parse(day + "T00:00:00Z") + n * DAY));
 
 export function getDeal(user: User, dealId: string) {
   return serializeDeal(getDealRow(user, dealId));
